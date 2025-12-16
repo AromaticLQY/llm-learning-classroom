@@ -366,8 +366,8 @@ function highlightCode(code: string, language: string): React.ReactNode {
     : ["const", "let", "var", "function", "async", "await", "if", "else", "for", "while", "return", "true", "false", "null", "undefined"];
   
   const parts: React.ReactNode[] = [];
-  let remaining = code;
-  let key = 0;
+  const codeId = code.slice(0, 20).replace(/[^a-zA-Z0-9]/g, '_');
+  let keyCounter = 0;
 
   // 处理字符串
   const stringRegex = /(["'`])(?:(?!\1)[^\\]|\\.)*\1|f"[^"]*"/g;
@@ -376,40 +376,40 @@ function highlightCode(code: string, language: string): React.ReactNode {
 
   while ((match = stringRegex.exec(code)) !== null) {
     if (match.index > lastIndex) {
-      parts.push(highlightKeywords(code.slice(lastIndex, match.index), keywords, key++));
+      parts.push(highlightKeywords(code.slice(lastIndex, match.index), keywords, `${codeId}_kw_${keyCounter++}`));
     }
     parts.push(
-      <span key={key++} className="text-[#a6e3a1]">{match[0]}</span>
+      <span key={`${codeId}_str_${keyCounter++}`} className="text-[#a6e3a1]">{match[0]}</span>
     );
     lastIndex = match.index + match[0].length;
   }
 
   if (lastIndex < code.length) {
-    parts.push(highlightKeywords(code.slice(lastIndex), keywords, key));
+    parts.push(highlightKeywords(code.slice(lastIndex), keywords, `${codeId}_kw_${keyCounter}`));
   }
 
-  return parts.length > 0 ? parts : code;
+  return parts.length > 0 ? <>{parts}</> : code;
 }
 
-function highlightKeywords(text: string, keywords: string[], baseKey: number): React.ReactNode {
+function highlightKeywords(text: string, keywords: string[], baseKey: string): React.ReactNode {
   const parts: React.ReactNode[] = [];
   const regex = new RegExp(`\\b(${keywords.join("|")})\\b`, "g");
   let lastIndex = 0;
   let match;
-  let key = baseKey;
+  let keyCounter = 0;
 
   while ((match = regex.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parts.push(<span key={key++}>{text.slice(lastIndex, match.index)}</span>);
+      parts.push(<span key={`${baseKey}_t_${keyCounter++}`}>{text.slice(lastIndex, match.index)}</span>);
     }
     parts.push(
-      <span key={key++} className="text-[#cba6f7]">{match[0]}</span>
+      <span key={`${baseKey}_k_${keyCounter++}`} className="text-[#cba6f7]">{match[0]}</span>
     );
     lastIndex = match.index + match[0].length;
   }
 
   if (lastIndex < text.length) {
-    parts.push(<span key={key++}>{text.slice(lastIndex)}</span>);
+    parts.push(<span key={`${baseKey}_e_${keyCounter}`}>{text.slice(lastIndex)}</span>);
   }
 
   return parts.length > 0 ? <>{parts}</> : text;
