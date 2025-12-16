@@ -3,344 +3,265 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { 
   FileText, 
-  Mic, 
   Brain, 
   GraduationCap, 
   Play, 
   Loader2,
   Sparkles,
   CheckCircle2,
-  AlertCircle,
-  ChevronRight,
-  BookOpen
+  Plus,
+  Trash2,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  BookOpen,
+  ArrowRight,
+  Code2,
+  Target,
+  Zap
 } from "lucide-react";
 import { ParamConsole, ParamDetailPanel, parametersMeta } from "@/components/ParamConsole";
 import { CodeClassroom } from "@/components/CodeClassroom";
 import { trpc } from "@/lib/trpc";
 import type { QwenParams, QwenParamMeta, AnnotationResult, RequestSnapshot } from "@shared/types";
+import { cn } from "@/lib/utils";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Link } from "wouter";
 
 // 标注任务类型
 const taskTypes = [
-  { value: "sentiment", label: "情感分析", description: "分析文本的情感倾向" },
-  { value: "classification", label: "文本分类", description: "对文本进行分类" },
-  { value: "extraction", label: "信息抽取", description: "从文本中抽取关键信息" },
-  { value: "custom", label: "自定义任务", description: "自定义标注规则" },
+  { value: "sentiment", label: "情感分析", description: "分析文本的情感倾向（正面/负面/中性）" },
+  { value: "ner", label: "命名实体识别", description: "识别文本中的人名、地名、组织等实体" },
+  { value: "classification", label: "文本分类", description: "对文本进行主题或类别分类" },
+  { value: "extraction", label: "信息抽取", description: "从文本中抽取关键信息和关系" },
 ];
 
-// 示例文本
-const sampleTexts = [
-  "这家餐厅的服务态度非常好，菜品也很美味，下次还会再来！",
-  "快递太慢了，等了一个星期才到，而且包装还破损了。",
-  "今天天气不错，适合出去散步。",
-  "新买的手机续航能力很强，拍照效果也超出预期。",
+// 功能模块卡片数据
+const featureModules = [
+  {
+    id: "text",
+    title: "文本标注实验台",
+    description: "使用 Qwen API 进行自动文本标注，实时查看代码示例",
+    icon: FileText,
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+    tags: ["情感分析", "实体识别", "信息抽取"],
+    href: "/text-lab"
+  },
+  {
+    id: "lora",
+    title: "LoRA 微调教学",
+    description: "学习 LoRA 微调参数，观察训练过程和效果",
+    icon: Brain,
+    color: "text-purple-500",
+    bgColor: "bg-purple-500/10",
+    tags: ["参数高效", "模型适配", "可视化"],
+    href: "/lora"
+  },
+  {
+    id: "learn",
+    title: "学习中心",
+    description: "通过自适应练习巩固 Qwen API 知识",
+    icon: GraduationCap,
+    color: "text-green-500",
+    bgColor: "bg-green-500/10",
+    tags: ["自适应学习", "代码练习", "进度追踪"],
+    href: "/learn"
+  },
+];
+
+// 平台特色
+const platformFeatures = [
+  {
+    icon: Code2,
+    title: "实时代码生成",
+    description: "每次 API 调用都会生成对应的 Python/TypeScript 代码示例"
+  },
+  {
+    icon: BookOpen,
+    title: "行级代码讲解",
+    description: "点击代码任意一行，查看面向新手的详细解释"
+  },
+  {
+    icon: Target,
+    title: "参数可视化",
+    description: "通过滑块调整参数，实时观察对输出的影响"
+  },
+  {
+    icon: Zap,
+    title: "自适应学习",
+    description: "根据学习状态动态生成练习题，巩固薄弱知识点"
+  },
 ];
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState("text");
-  const [inputTexts, setInputTexts] = useState(sampleTexts.join("\n\n"));
-  const [taskType, setTaskType] = useState<"sentiment" | "classification" | "extraction" | "custom">("sentiment");
-  const [params, setParams] = useState<QwenParams>({
-    temperature: 0.3,
-    top_p: 0.8,
-    max_tokens: 1024,
-  });
-  const [selectedParam, setSelectedParam] = useState<QwenParamMeta | null>(null);
-  const [results, setResults] = useState<AnnotationResult[]>([]);
-  const [requestSnapshot, setRequestSnapshot] = useState<RequestSnapshot | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const annotateMutation = trpc.text.annotate.useMutation();
-
-  // 执行标注
-  const handleAnnotate = useCallback(async () => {
-    const texts = inputTexts.split(/\n\n+/).filter(t => t.trim());
-    if (texts.length === 0) {
-      toast.error("请输入要标注的文本");
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const promptTemplate = taskType === "sentiment" 
-        ? "请分析以下文本的情感倾向（正面/负面/中性），并给出理由：\n\n{text}"
-        : taskType === "classification"
-        ? "请对以下文本进行分类，并给出理由：\n\n{text}"
-        : taskType === "extraction"
-        ? "请从以下文本中抽取关键信息（人名、地点、时间、事件等），并给出理由：\n\n{text}"
-        : "请分析以下文本：\n\n{text}";
-
-      const response = await annotateMutation.mutateAsync({
-        texts,
-        model: "qwen-plus",
-        params,
-        taskType,
-        promptTemplate,
-      });
-
-      setResults(response.results);
-      setRequestSnapshot(response.requestSnapshot);
-      toast.success(`成功标注 ${response.results.length} 条文本`);
-    } catch (error) {
-      console.error("Annotation error:", error);
-      toast.error("标注失败，请检查网络连接或稍后重试");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [inputTexts, taskType, params, annotateMutation]);
-
   return (
     <div className="min-h-screen bg-background">
       {/* 顶部导航 */}
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container flex items-center justify-between h-16">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
             <div className="bg-primary/10 p-2 rounded-lg">
               <Sparkles className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="font-bold text-lg">LLM 学习教室</h1>
-              <p className="text-xs text-muted-foreground">自动化标注 · 参数学习 · 代码实践</p>
+              <h1 className="font-bold text-lg">Qwen 学习教室</h1>
             </div>
-          </div>
-          <nav className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              <BookOpen className="h-4 w-4 mr-2" />
-              文档
-            </Button>
+          </Link>
+          <nav className="flex items-center gap-1">
+            <Link href="/text-lab">
+              <Button variant="ghost" size="sm" className="gap-2">
+                <FileText className="h-4 w-4" />
+                文本标注实验台
+              </Button>
+            </Link>
+            <Link href="/lora">
+              <Button variant="ghost" size="sm" className="gap-2">
+                <Brain className="h-4 w-4" />
+                LoRA 微调教学
+              </Button>
+            </Link>
+            <Link href="/learn">
+              <Button variant="ghost" size="sm" className="gap-2">
+                <GraduationCap className="h-4 w-4" />
+                学习中心
+              </Button>
+            </Link>
           </nav>
         </div>
       </header>
 
-      {/* 主要内容区 */}
-      <main className="container py-6">
-        {/* 功能选项卡 */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl grid-cols-4 mx-auto">
-            <TabsTrigger value="text" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              <span className="hidden sm:inline">文本标注</span>
-            </TabsTrigger>
-            <TabsTrigger value="audio" className="flex items-center gap-2">
-              <Mic className="h-4 w-4" />
-              <span className="hidden sm:inline">音频标注</span>
-            </TabsTrigger>
-            <TabsTrigger value="lora" className="flex items-center gap-2">
-              <Brain className="h-4 w-4" />
-              <span className="hidden sm:inline">LoRA 微调</span>
-            </TabsTrigger>
-            <TabsTrigger value="learn" className="flex items-center gap-2">
-              <GraduationCap className="h-4 w-4" />
-              <span className="hidden sm:inline">学习中心</span>
-            </TabsTrigger>
-          </TabsList>
+      {/* Hero 区域 */}
+      <section className="py-20 bg-gradient-to-b from-primary/5 to-background">
+        <div className="container text-center">
+          <Badge variant="secondary" className="mb-4">
+            <Sparkles className="h-3 w-3 mr-1" />
+            基于 Qwen（千问）API
+          </Badge>
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            LLM 自动化标注与
+            <br />
+            <span className="text-primary">参数 + 代码学习教室</span>
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
+            通过交互式实验和自适应学习，掌握 Qwen API 的使用方法。
+            实时查看代码示例，深入理解每个参数的作用。
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            <Link href="/text-lab">
+              <Button size="lg" className="gap-2">
+                开始实验
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/learn">
+              <Button size="lg" variant="outline" className="gap-2">
+                进入学习中心
+                <GraduationCap className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
 
-          {/* 文本标注实验台 */}
-          <TabsContent value="text" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* 左侧：输入和参数 */}
-              <div className="lg:col-span-4 space-y-4">
-                {/* 文本输入 */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
-                      输入文本
-                    </CardTitle>
-                    <CardDescription>
-                      输入要标注的文本，多条文本用空行分隔
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <Textarea
-                      value={inputTexts}
-                      onChange={(e) => setInputTexts(e.target.value)}
-                      placeholder="在这里输入文本..."
-                      className="min-h-[200px] resize-none"
-                    />
-                    <div className="flex items-center gap-3">
-                      <Select value={taskType} onValueChange={(v) => setTaskType(v as typeof taskType)}>
-                        <SelectTrigger className="flex-1">
-                          <SelectValue placeholder="选择任务类型" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {taskTypes.map(type => (
-                            <SelectItem key={type.value} value={type.value}>
-                              <div className="flex flex-col">
-                                <span>{type.label}</span>
-                                <span className="text-xs text-muted-foreground">{type.description}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button onClick={handleAnnotate} disabled={isLoading}>
-                        {isLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Play className="h-4 w-4" />
-                        )}
-                        <span className="ml-2">执行标注</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* 参数控制台 */}
-                <ParamConsole 
-                  params={params} 
-                  onChange={setParams}
-                  onParamSelect={setSelectedParam}
-                />
-              </div>
-
-              {/* 中间：结果和代码 */}
-              <div className="lg:col-span-5 space-y-4">
-                {/* 标注结果 */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4" />
-                      标注结果
-                      {results.length > 0 && (
-                        <Badge variant="secondary" className="ml-2">
-                          {results.length} 条
-                        </Badge>
-                      )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {results.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <div className="bg-muted/50 p-4 rounded-full mb-4">
-                          <FileText className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                        <p className="text-muted-foreground">
-                          点击"执行标注"开始
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          结果将显示在这里
-                        </p>
+      {/* 功能模块 */}
+      <section className="py-16">
+        <div className="container">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold mb-4">功能模块</h2>
+            <p className="text-muted-foreground">
+              三大核心模块，覆盖从基础 API 调用到模型微调的完整学习路径
+            </p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {featureModules.map((module) => {
+              const Icon = module.icon;
+              return (
+                <Link key={module.id} href={module.href}>
+                  <Card className="h-full hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group">
+                    <CardHeader>
+                      <div className={cn("w-12 h-12 rounded-lg flex items-center justify-center mb-4", module.bgColor)}>
+                        <Icon className={cn("h-6 w-6", module.color)} />
                       </div>
-                    ) : (
-                      <ScrollArea className="h-[300px]">
-                        <div className="space-y-3">
-                          {results.map((result, index) => (
-                            <div key={index} className="p-3 rounded-lg border bg-card">
-                              <p className="text-sm mb-2 line-clamp-2">{result.originalText}</p>
-                              <div className="flex flex-wrap gap-1 mb-2">
-                                {result.labels.map((label, i) => (
-                                  <Badge key={i} variant="default" className="text-xs">
-                                    {label}
-                                  </Badge>
-                                ))}
-                                {result.confidence !== undefined && (
-                                  <Badge variant="outline" className="text-xs">
-                                    置信度: {(result.confidence * 100).toFixed(0)}%
-                                  </Badge>
-                                )}
-                              </div>
-                              {result.reason && (
-                                <p className="text-xs text-muted-foreground">
-                                  {result.reason}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    )}
+                      <CardTitle className="flex items-center justify-between">
+                        {module.title}
+                        <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </CardTitle>
+                      <CardDescription>{module.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-2">
+                        {module.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="text-xs">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 平台特色 */}
+      <section className="py-16 bg-muted/30">
+        <div className="container">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold mb-4">平台特色</h2>
+            <p className="text-muted-foreground">
+              专为 LLM API 学习设计的交互式教学体验
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {platformFeatures.map((feature, index) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={index} className="text-center">
+                  <CardContent className="pt-6">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                      <Icon className="h-6 w-6 text-primary" />
+                    </div>
+                    <h3 className="font-semibold mb-2">{feature.title}</h3>
+                    <p className="text-sm text-muted-foreground">{feature.description}</p>
                   </CardContent>
                 </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-                {/* 代码教室 */}
-                <CodeClassroom
-                  params={params}
-                  requestSnapshot={requestSnapshot || undefined}
-                  systemPrompt="你是一个专业的文本标注助手。请严格按照JSON格式输出标注结果。"
-                  userPrompt={`请分析以下文本的${taskType === 'sentiment' ? '情感倾向' : taskType === 'classification' ? '分类' : '关键信息'}...`}
-                />
-              </div>
-
-              {/* 右侧：参数详情 */}
-              <div className="lg:col-span-3">
-                <ParamDetailPanel param={selectedParam} className="sticky top-24" />
-              </div>
-            </div>
-          </TabsContent>
-
-          {/* 音频标注（占位） */}
-          <TabsContent value="audio">
-            <Card className="max-w-2xl mx-auto">
-              <CardContent className="flex flex-col items-center justify-center py-16">
-                <div className="bg-muted/50 p-6 rounded-full mb-6">
-                  <Mic className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">音频标注实验台</h3>
-                <p className="text-muted-foreground text-center max-w-md">
-                  上传音频文件，自动转写为文本后进行标注。
-                  支持 MP3、WAV 等常见格式。
-                </p>
-                <Button className="mt-6" variant="outline" onClick={() => toast.info("功能开发中，敬请期待！")}>
-                  <Mic className="h-4 w-4 mr-2" />
-                  上传音频
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* LoRA 微调（占位） */}
-          <TabsContent value="lora">
-            <Card className="max-w-2xl mx-auto">
-              <CardContent className="flex flex-col items-center justify-center py-16">
-                <div className="bg-muted/50 p-6 rounded-full mb-6">
-                  <Brain className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">LoRA 微调教学</h3>
-                <p className="text-muted-foreground text-center max-w-md">
-                  通过交互式模拟，学习 LoRA 微调的核心概念和参数调优技巧。
-                  无需 GPU，即可体验完整的微调流程。
-                </p>
-                <Button className="mt-6" variant="outline" onClick={() => toast.info("功能开发中，敬请期待！")}>
-                  <Brain className="h-4 w-4 mr-2" />
-                  开始学习
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* 学习中心（占位） */}
-          <TabsContent value="learn">
-            <Card className="max-w-2xl mx-auto">
-              <CardContent className="flex flex-col items-center justify-center py-16">
-                <div className="bg-muted/50 p-6 rounded-full mb-6">
-                  <GraduationCap className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">自适应学习中心</h3>
-                <p className="text-muted-foreground text-center max-w-md">
-                  根据你的学习进度，智能推荐练习题和学习内容。
-                  从代码填空到概念理解，全方位提升 LLM 开发能力。
-                </p>
-                <Button className="mt-6" variant="outline" onClick={() => toast.info("功能开发中，敬请期待！")}>
-                  <GraduationCap className="h-4 w-4 mr-2" />
-                  开始学习
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
+      {/* CTA */}
+      <section className="py-16">
+        <div className="container text-center">
+          <h2 className="text-2xl font-bold mb-4">准备好开始学习了吗？</h2>
+          <p className="text-muted-foreground mb-8">
+            从文本标注实验台开始，体验交互式的 LLM API 学习之旅
+          </p>
+          <Link href="/text-lab">
+            <Button size="lg" className="gap-2">
+              立即开始
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+      </section>
 
       {/* 页脚 */}
-      <footer className="border-t py-6 mt-12">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>LLM 学习教室 - 让每个人都能掌握大语言模型开发</p>
+      <footer className="border-t py-8">
+        <div className="container flex items-center justify-between text-sm text-muted-foreground">
+          <p>Qwen 学习教室 - 交互式 LLM API 学习平台</p>
+          <p>基于 Qwen（千问）API 构建</p>
         </div>
       </footer>
     </div>

@@ -92,8 +92,8 @@ export default function LearningCenter() {
     enabled: false,
     retry: false,
   });
-  const generateQuizMutation = trpc.engine.generateQuiz.useMutation();
-  const evaluateAnswerMutation = trpc.engine.evaluateAnswer.useMutation();
+  const generateQuizMutation = trpc.engine.generateQuestion.useMutation();
+  const evaluateAnswerMutation = trpc.engine.submitAnswer.useMutation();
 
   // 初始化学习状态
   useEffect(() => {
@@ -125,8 +125,8 @@ export default function LearningCenter() {
 
     try {
       const response = await generateQuizMutation.mutateAsync({
-        preferredTopic: preferredTopic || undefined,
-        preferredType: preferredType as "code_fill" | "code_fix" | "multiple_choice" | "concept_explain" | undefined,
+        topic: preferredTopic || undefined,
+        type: preferredType as "code_fill" | "code_fix" | "multiple_choice" | "concept_explain" | undefined,
       });
       setCurrentQuiz(response.quiz);
     } catch (error) {

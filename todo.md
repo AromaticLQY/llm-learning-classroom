@@ -28,3 +28,15 @@
 - [x] README.md (安装运行说明)
 - [x] 全局样式与主题配置
 - [ ] 部署到GitHub仓库
+
+
+## 迭代任务 v2
+- [x] 移除音频标注功能（前端Tab、后端API）
+- [x] 实现学习引擎后端API：/api/learn/generateQuestion
+- [x] 实现学习引擎后端API：/api/learn/submitAnswer
+- [x] 实现学习引擎后端API：/api/learn/getState
+- [x] 创建learning_states和practice_records数据库表
+- [x] 改造前端学习中心页面调用后端API
+- [x] 增强代码讲解：本地知识库优先查询
+- [x] 增强代码讲解：Qwen动态生成并缓存
+- [ ] 创建GitHub仓库并部署代码

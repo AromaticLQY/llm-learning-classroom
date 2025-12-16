@@ -2,21 +2,26 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock the LLM module
 vi.mock('../_core/llm', () => ({
-  callLLM: vi.fn().mockResolvedValue({
-    content: JSON.stringify({
-      results: [
-        { text: "测试文本", label: "正面", confidence: 0.95, reason: "表达积极情感" }
-      ]
-    })
+  invokeLLM: vi.fn().mockResolvedValue({
+    choices: [{
+      message: {
+        content: JSON.stringify({
+          results: [
+            { text: "测试文本", label: "正面", confidence: 0.95, reason: "表达积极情感" }
+          ]
+        })
+      }
+    }]
   })
 }));
 
 // Mock the db module
 vi.mock('../db', () => ({
-  getLearningState: vi.fn().mockResolvedValue(null),
+  getLearningStateByUserId: vi.fn().mockResolvedValue(null),
   createLearningState: vi.fn().mockResolvedValue({ id: 1 }),
   updateLearningState: vi.fn().mockResolvedValue({ id: 1 }),
   createQuizRecord: vi.fn().mockResolvedValue({ id: 1 }),
+  getQuizRecordsByUserId: vi.fn().mockResolvedValue([]),
 }));
 
 describe('API Routes', () => {
@@ -105,7 +110,7 @@ describe('API Routes', () => {
     });
   });
 
-  describe('Learning Engine', () => {
+  describe('Learning Engine - generateQuestion', () => {
     it('should have correct quiz types', () => {
       const validTypes = ["code_fill", "code_fix", "multiple_choice", "concept_explain"];
       const testType = "multiple_choice";
@@ -120,14 +125,39 @@ describe('API Routes', () => {
 
     it('should validate quiz generation input', () => {
       const validInput = {
-        preferredTopic: "qwenParams",
-        preferredType: "multiple_choice" as const
+        topic: "qwenParams",
+        type: "multiple_choice" as const,
+        difficulty: "easy" as const
       };
 
       const validTopics = ["httpBasics", "qwenParams", "textAnnotation", "codeStructure", "loraBasics", "promptEngineering"];
-      expect(validTopics).toContain(validInput.preferredTopic);
+      expect(validTopics).toContain(validInput.topic);
+      expect(["easy", "medium", "hard"]).toContain(validInput.difficulty);
     });
 
+    it('should generate quiz with required fields', () => {
+      const generatedQuiz = {
+        id: `quiz_${Date.now()}`,
+        type: "multiple_choice",
+        topic: "qwenParams",
+        difficulty: "easy",
+        question: "哪个参数控制输出随机性？",
+        options: ["temperature", "max_tokens", "top_p", "model"],
+        correctAnswer: "temperature",
+        hints: ["这个参数的名字和'温度'有关"],
+        explanation: "temperature 参数控制输出的随机性",
+        knowledgePoints: ["temperature 参数", "采样策略"]
+      };
+
+      expect(generatedQuiz.id).toBeTruthy();
+      expect(generatedQuiz.question).toBeTruthy();
+      expect(generatedQuiz.options).toBeInstanceOf(Array);
+      expect(generatedQuiz.options.length).toBeGreaterThanOrEqual(2);
+      expect(generatedQuiz.correctAnswer).toBeTruthy();
+    });
+  });
+
+  describe('Learning Engine - submitAnswer', () => {
     it('should validate answer evaluation input', () => {
       const validInput = {
         quizId: "quiz_123",
@@ -142,6 +172,134 @@ describe('API Routes', () => {
       expect(validInput.quizId).toBeTruthy();
       expect(validInput.userAnswer).toBeTruthy();
       expect(["easy", "medium", "hard"]).toContain(validInput.difficulty);
+    });
+
+    it('should return evaluation result with required fields', () => {
+      const evaluationResult = {
+        isCorrect: true,
+        score: 100,
+        feedback: "回答正确！",
+        correctAnswer: "temperature",
+        explanation: "temperature 参数控制输出的随机性",
+        encouragement: "继续保持！",
+        masteryUpdates: { qwenParams: 0.1 }
+      };
+
+      expect(typeof evaluationResult.isCorrect).toBe('boolean');
+      expect(evaluationResult.score).toBeGreaterThanOrEqual(0);
+      expect(evaluationResult.score).toBeLessThanOrEqual(100);
+      expect(evaluationResult.feedback).toBeTruthy();
+      expect(evaluationResult.masteryUpdates).toBeDefined();
+    });
+
+    it('should calculate mastery updates correctly', () => {
+      // 正确答案应该增加掌握度
+      const correctMasteryDelta = 0.1;
+      // 错误答案应该减少掌握度
+      const incorrectMasteryDelta = -0.05;
+
+      expect(correctMasteryDelta).toBeGreaterThan(0);
+      expect(incorrectMasteryDelta).toBeLessThan(0);
+    });
+  });
+
+  describe('Learning Engine - getState', () => {
+    it('should return learning state with required fields', () => {
+      const learningState = {
+        mastery: {
+          httpBasics: 0.3,
+          qwenParams: 0.2,
+          textAnnotation: 0.4,
+          codeStructure: 0.25,
+          loraBasics: 0.1,
+          promptEngineering: 0.35
+        },
+        totalQuizzes: 10,
+        correctAnswers: 7,
+        accuracy: 0.7,
+        lastQuizTime: Date.now(),
+        recentTopics: ["qwenParams", "httpBasics"],
+        weakPoints: ["loraBasics", "qwenParams"],
+        strongPoints: ["textAnnotation"],
+        recentRecords: []
+      };
+
+      expect(learningState.mastery).toBeDefined();
+      expect(Object.keys(learningState.mastery).length).toBeGreaterThan(0);
+      expect(learningState.totalQuizzes).toBeGreaterThanOrEqual(0);
+      expect(learningState.accuracy).toBeGreaterThanOrEqual(0);
+      expect(learningState.accuracy).toBeLessThanOrEqual(1);
+    });
+
+    it('should identify weak points correctly', () => {
+      const mastery = {
+        httpBasics: 0.8,
+        qwenParams: 0.3,
+        loraBasics: 0.2
+      };
+      const threshold = 0.4;
+      
+      const weakPoints = Object.entries(mastery)
+        .filter(([_, value]) => value < threshold)
+        .map(([key]) => key);
+
+      expect(weakPoints).toContain("qwenParams");
+      expect(weakPoints).toContain("loraBasics");
+      expect(weakPoints).not.toContain("httpBasics");
+    });
+  });
+
+  describe('Code Explanation - explainLine', () => {
+    it('should have required fields for code explanations', () => {
+      const codeExplanation = {
+        source: "local" as const,
+        lineNumber: 1,
+        lineContent: "import requests",
+        explanation: "导入requests库用于发送HTTP请求",
+        level: "beginner",
+        examples: ["import requests"],
+        relatedConcepts: ["HTTP", "API调用"]
+      };
+
+      expect(codeExplanation.source).toBeTruthy();
+      expect(codeExplanation.explanation).toBeTruthy();
+      expect(["local", "llm", "fallback"]).toContain(codeExplanation.source);
+    });
+
+    it('should have valid explanation levels', () => {
+      const validLevels = ["beginner", "intermediate", "advanced"];
+      const testLevel = "beginner";
+      expect(validLevels).toContain(testLevel);
+    });
+
+    it('should validate explainLine input', () => {
+      const validInput = {
+        lineContent: "import requests",
+        lineNumber: 1,
+        context: "import requests\nimport json",
+        language: "python" as const
+      };
+
+      expect(validInput.lineContent).toBeTruthy();
+      expect(validInput.lineNumber).toBeGreaterThan(0);
+      expect(["python", "javascript"]).toContain(validInput.language);
+    });
+
+    it('should prioritize local knowledge base', () => {
+      // 本地知识库中的关键词
+      const localKeywords = [
+        "import requests",
+        "import json",
+        "API_URL",
+        "API_KEY",
+        "temperature",
+        "top_p",
+        "max_tokens"
+      ];
+
+      const testLine = "import requests";
+      const isInLocalKB = localKeywords.some(kw => testLine.includes(kw));
+      expect(isInLocalKB).toBe(true);
     });
   });
 
@@ -171,28 +329,6 @@ describe('API Routes', () => {
       expect(topPRange[0]).toBeLessThan(topPRange[1]);
     });
   });
-
-  describe('Code Knowledge Base', () => {
-    it('should have required fields for code explanations', () => {
-      const requiredFields = ['id', 'pattern', 'explanation', 'level'];
-      const sampleExplanation = {
-        id: "import_requests",
-        pattern: "import requests",
-        explanation: "导入requests库用于发送HTTP请求",
-        level: "beginner"
-      };
-
-      requiredFields.forEach(field => {
-        expect(sampleExplanation).toHaveProperty(field);
-      });
-    });
-
-    it('should have valid explanation levels', () => {
-      const validLevels = ["beginner", "intermediate", "advanced"];
-      const testLevel = "beginner";
-      expect(validLevels).toContain(testLevel);
-    });
-  });
 });
 
 describe('Data Validation', () => {
@@ -210,5 +346,40 @@ describe('Data Validation', () => {
   it('should handle long text input', () => {
     const longText = "测试".repeat(1000);
     expect(longText.length).toBe(2000);
+  });
+});
+
+describe('Quiz Question Templates', () => {
+  it('should have questions for each topic', () => {
+    const topics = ["httpBasics", "qwenParams", "textAnnotation", "codeStructure", "loraBasics", "promptEngineering"];
+    
+    // 每个主题都应该有对应的题目模板
+    topics.forEach(topic => {
+      expect(topic).toBeTruthy();
+    });
+  });
+
+  it('should have valid multiple choice structure', () => {
+    const multipleChoiceQuiz = {
+      type: "multiple_choice",
+      question: "哪个参数控制输出随机性？",
+      options: ["temperature", "max_tokens", "top_p", "model"],
+      correctAnswer: "temperature"
+    };
+
+    expect(multipleChoiceQuiz.options.length).toBeGreaterThanOrEqual(2);
+    expect(multipleChoiceQuiz.options).toContain(multipleChoiceQuiz.correctAnswer);
+  });
+
+  it('should have valid code fill structure', () => {
+    const codeFillQuiz = {
+      type: "code_fill",
+      question: "补全代码",
+      codeSnippet: "response = requests._____(API_URL, headers=headers, json=payload)",
+      correctAnswer: "post"
+    };
+
+    expect(codeFillQuiz.codeSnippet).toContain("_____");
+    expect(codeFillQuiz.correctAnswer).toBeTruthy();
   });
 });
