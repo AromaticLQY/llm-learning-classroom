@@ -1,0 +1,132 @@
+{
+  "snippets": {
+    "IMPORT_REQUESTS": {
+      "short": "导入 Python 的 HTTP 请求库。",
+      "long": "requests 是 Python 中最流行的 HTTP 客户端库，用于发送网络请求。它简化了与 Web API 交互的过程，让你可以用几行代码就完成 GET、POST 等请求。几乎所有调用外部 API 的 Python 程序都会用到这个库。如果你的环境没有安装，可以用 pip install requests 来安装。"
+    },
+    "IMPORT_JSON": {
+      "short": "导入 Python 的 JSON 处理模块。",
+      "long": "json 是 Python 内置的模块，用于处理 JSON 格式的数据。JSON（JavaScript Object Notation）是 Web API 最常用的数据交换格式。这个模块提供了 json.dumps()（将 Python 对象转为 JSON 字符串）和 json.loads()（将 JSON 字符串转为 Python 对象）等方法。"
+    },
+    "API_URL_DEFINITION": {
+      "short": "定义 Qwen API 的请求地址。",
+      "long": "这是千问（Qwen）API 的端点 URL。所有的文本生成请求都发送到这个地址。URL 中的 'chat/completions' 表示这是一个对话补全接口，遵循 OpenAI 兼容的 API 格式。如果你使用的是阿里云的 DashScope 服务，URL 可能会略有不同。"
+    },
+    "API_KEY_HEADER": {
+      "short": "设置 API 访问凭证（认证头）。",
+      "long": "Authorization 头用于身份验证，告诉服务器你是谁。'Bearer' 是一种常见的认证方案，后面跟着你的 API Key。这个 Key 是你在阿里云/Qwen 平台申请的，相当于你的"通行证"。请务必保护好你的 API Key，不要在公开代码中暴露它，也不要分享给他人。泄露的 Key 可能被滥用，产生意外费用。"
+    },
+    "CONTENT_TYPE_HEADER": {
+      "short": "声明请求体的数据格式为 JSON。",
+      "long": "Content-Type 头告诉服务器我们发送的数据是什么格式。'application/json' 表示请求体是 JSON 格式的数据。这是调用大多数现代 Web API 的标准做法。如果不设置或设置错误，服务器可能无法正确解析你的请求。"
+    },
+    "MODEL_PARAMETER": {
+      "short": "指定要使用的模型名称。",
+      "long": "model 参数指定你想调用哪个具体的模型。Qwen 提供了多个版本的模型，如 'qwen-turbo'（快速版，成本低）、'qwen-plus'（增强版，效果更好）、'qwen-max'（最强版，适合复杂任务）等。不同模型的能力、速度和价格都不同，选择时需要根据任务需求和预算来权衡。"
+    },
+    "MESSAGES_ARRAY": {
+      "short": "构建对话消息列表，包含系统提示和用户输入。",
+      "long": "messages 是一个数组，包含了对话的历史记录。每条消息都有 'role'（角色）和 'content'（内容）两个字段。常见的角色有：'system'（系统提示，设定 AI 的行为方式）、'user'（用户的输入）、'assistant'（AI 的回复）。通过组织这些消息，你可以实现多轮对话，或者通过 system 消息来精确控制 AI 的输出格式和风格。"
+    },
+    "SYSTEM_MESSAGE": {
+      "short": "系统消息，用于设定 AI 的角色和行为规则。",
+      "long": "system 角色的消息是给 AI 的"指令手册"，它不会直接出现在对话中，但会影响 AI 的所有回复。你可以在这里定义 AI 应该扮演什么角色、遵循什么规则、输出什么格式等。例如，要求 AI 只用 JSON 格式回复、始终保持专业语气、或者扮演特定领域的专家。好的 system prompt 是获得高质量输出的关键。"
+    },
+    "USER_MESSAGE": {
+      "short": "用户消息，包含实际要处理的内容。",
+      "long": "user 角色的消息代表用户的输入，是 AI 需要响应的内容。在标注任务中，这里通常包含需要被分析的文本。你可以在一条 user 消息中包含多个待处理的文本（用特定格式分隔），也可以分多轮对话逐条处理。消息的组织方式会影响 AI 的理解和输出质量。"
+    },
+    "TEMPERATURE_PARAM": {
+      "short": "温度参数，控制输出的随机程度。",
+      "long": "temperature 控制模型生成文本时的随机性。值范围通常是 0-2。较低的值（如 0.1-0.3）让输出更确定、更保守，适合需要准确性的任务；较高的值（如 0.7-1.0）让输出更多样、更有创意。对于标注任务，通常建议使用较低的温度以获得一致的结果。这个参数直接对应界面上的"温度"滑块。"
+    },
+    "TOP_P_PARAM": {
+      "short": "核采样参数，限制候选词的概率范围。",
+      "long": "top_p（核采样）是另一种控制随机性的方法。它只从累计概率达到 p 值的词中采样。例如 top_p=0.8 意味着只考虑概率最高的、累计占 80% 概率的那些词。通常建议只调整 temperature 或 top_p 其中之一，同时调整可能产生不可预测的效果。"
+    },
+    "MAX_TOKENS_PARAM": {
+      "short": "限制生成的最大长度（token 数）。",
+      "long": "max_tokens 设置模型最多生成多少个 token。Token 是模型处理文本的基本单位，一个中文字大约是 1-2 个 token，一个英文单词大约是 1-3 个 token。设置这个值可以控制输出长度和 API 成本。如果输出被截断，可能需要增加这个值。"
+    },
+    "SEND_REQUEST": {
+      "short": "发送 POST 请求到 API 服务器。",
+      "long": "requests.post() 方法发送一个 HTTP POST 请求。POST 是用于提交数据的 HTTP 方法，适合发送较大的请求体。参数包括：url（请求地址）、headers（请求头，包含认证信息）、json（请求体，会自动转为 JSON 格式）。返回的 response 对象包含服务器的响应。"
+    },
+    "CHECK_RESPONSE": {
+      "short": "检查请求是否成功。",
+      "long": "response.status_code 是 HTTP 状态码，200 表示请求成功。常见的状态码还有：400（请求格式错误）、401（认证失败，API Key 可能无效）、429（请求太频繁，被限流）、500（服务器内部错误）。在生产代码中，应该对不同的状态码做相应的错误处理。"
+    },
+    "PARSE_RESPONSE": {
+      "short": "将响应的 JSON 数据解析为 Python 对象。",
+      "long": "response.json() 方法将服务器返回的 JSON 字符串解析为 Python 字典或列表。Qwen API 的响应结构遵循 OpenAI 格式，主要内容在 result['choices'][0]['message']['content'] 中。如果响应不是有效的 JSON，这个方法会抛出异常。"
+    },
+    "EXTRACT_CONTENT": {
+      "short": "从响应中提取 AI 生成的文本内容。",
+      "long": "API 响应是一个嵌套的 JSON 结构。'choices' 是一个数组（因为可以一次生成多个回答），我们通常取第一个 [0]。'message' 包含角色和内容，'content' 就是 AI 实际生成的文本。如果你在请求中设置了 n>1，choices 数组会有多个元素。"
+    },
+    "FULL_HEADERS_BLOCK": {
+      "short": "完整的请求头配置，包含认证和内容类型。",
+      "long": "HTTP 请求头是键值对的集合，用于传递请求的元信息。这里设置了两个关键的头：Authorization（身份认证，使用 Bearer Token 方案）和 Content-Type（声明请求体格式为 JSON）。有些 API 还可能需要其他头，如 Accept（期望的响应格式）或自定义头。"
+    },
+    "FULL_PAYLOAD_BLOCK": {
+      "short": "完整的请求体，包含模型、消息和所有参数。",
+      "long": "请求体（payload）包含了调用 API 所需的所有信息。model 指定使用哪个模型；messages 是对话内容；其他字段是生成参数。这个结构遵循 OpenAI 的 Chat Completions API 格式，Qwen 和许多其他 LLM 服务都兼容这个格式，所以学会了这个结构，可以轻松切换到其他模型。"
+    },
+    "ERROR_HANDLING": {
+      "short": "错误处理代码，捕获并报告请求失败。",
+      "long": "在实际应用中，API 调用可能因为各种原因失败：网络问题、认证失败、参数错误、服务器过载等。良好的错误处理应该：1）捕获异常防止程序崩溃；2）记录错误信息便于调试；3）根据错误类型采取相应措施（如重试、降级、通知用户）。response.text 可以获取服务器返回的原始错误信息。"
+    },
+    "JSON_OUTPUT_INSTRUCTION": {
+      "short": "在提示词中要求 AI 输出 JSON 格式。",
+      "long": "要让 AI 输出结构化的 JSON 数据，最有效的方法是在 system 或 user 消息中明确说明格式要求，并给出示例。关键技巧包括：1）明确说"只输出 JSON，不要其他内容"；2）给出完整的 JSON 示例；3）说明每个字段的含义和类型。即使这样，AI 有时仍可能输出额外的文字，所以代码中应该有解析和容错逻辑。"
+    },
+    "RESPONSE_FORMAT_JSON": {
+      "short": "使用 response_format 参数强制 JSON 输出。",
+      "long": "某些模型支持 response_format 参数，可以强制模型输出有效的 JSON。设置 {\"type\": \"json_object\"} 后，模型会确保输出是可解析的 JSON 格式。这比仅在提示词中要求更可靠，但不是所有模型都支持这个功能。使用时仍需在提示词中说明期望的 JSON 结构。"
+    }
+  },
+  "templates": {
+    "python_basic": {
+      "name": "Python 基础调用",
+      "description": "使用 requests 库调用 Qwen API 的最简示例",
+      "lines": [
+        { "code": "import requests", "snippetId": "IMPORT_REQUESTS" },
+        { "code": "import json", "snippetId": "IMPORT_JSON" },
+        { "code": "", "snippetId": null },
+        { "code": "# API 配置", "snippetId": null },
+        { "code": "API_URL = \"{baseUrl}\"", "snippetId": "API_URL_DEFINITION" },
+        { "code": "API_KEY = \"{apiKey}\"", "snippetId": "API_KEY_HEADER" },
+        { "code": "", "snippetId": null },
+        { "code": "# 请求头", "snippetId": null },
+        { "code": "headers = {", "snippetId": "FULL_HEADERS_BLOCK" },
+        { "code": "    \"Authorization\": f\"Bearer {API_KEY}\",", "snippetId": "API_KEY_HEADER" },
+        { "code": "    \"Content-Type\": \"application/json\"", "snippetId": "CONTENT_TYPE_HEADER" },
+        { "code": "}", "snippetId": null },
+        { "code": "", "snippetId": null },
+        { "code": "# 请求体", "snippetId": null },
+        { "code": "payload = {", "snippetId": "FULL_PAYLOAD_BLOCK" },
+        { "code": "    \"model\": \"{model}\",", "snippetId": "MODEL_PARAMETER" },
+        { "code": "    \"messages\": [", "snippetId": "MESSAGES_ARRAY" },
+        { "code": "        {\"role\": \"system\", \"content\": \"{systemPrompt}\"},", "snippetId": "SYSTEM_MESSAGE" },
+        { "code": "        {\"role\": \"user\", \"content\": \"{userPrompt}\"}", "snippetId": "USER_MESSAGE" },
+        { "code": "    ],", "snippetId": null },
+        { "code": "    \"temperature\": {temperature},", "snippetId": "TEMPERATURE_PARAM" },
+        { "code": "    \"top_p\": {top_p},", "snippetId": "TOP_P_PARAM" },
+        { "code": "    \"max_tokens\": {max_tokens}", "snippetId": "MAX_TOKENS_PARAM" },
+        { "code": "}", "snippetId": null },
+        { "code": "", "snippetId": null },
+        { "code": "# 发送请求", "snippetId": null },
+        { "code": "response = requests.post(API_URL, headers=headers, json=payload)", "snippetId": "SEND_REQUEST" },
+        { "code": "", "snippetId": null },
+        { "code": "# 处理响应", "snippetId": null },
+        { "code": "if response.status_code == 200:", "snippetId": "CHECK_RESPONSE" },
+        { "code": "    result = response.json()", "snippetId": "PARSE_RESPONSE" },
+        { "code": "    content = result['choices'][0]['message']['content']", "snippetId": "EXTRACT_CONTENT" },
+        { "code": "    print(content)", "snippetId": null },
+        { "code": "else:", "snippetId": null },
+        { "code": "    print(f\"Error: {response.status_code}\")", "snippetId": "ERROR_HANDLING" },
+        { "code": "    print(response.text)", "snippetId": "ERROR_HANDLING" }
+      ]
+    }
+  }
+}

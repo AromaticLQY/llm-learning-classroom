@@ -1,0 +1,216 @@
+# LLM 学习教室
+
+> 自动化标注 · 参数学习 · 代码实践
+
+一个面向初学者的大语言模型（LLM）学习平台，通过交互式实验帮助用户理解 LLM API 调用、参数调优和模型微调的核心概念。
+
+## 功能特性
+
+### 1. 文本标注实验台
+- **多文本批量标注**：支持情感分析、文本分类、信息抽取等任务
+- **参数控制台**：可视化调整 temperature、top_p、max_tokens 等参数
+- **实时代码教室**：根据当前配置自动生成 Python/JavaScript 调用代码
+- **行级代码讲解**：点击任意代码行查看详细解释
+
+### 2. LoRA 微调教学
+- **参数模拟器**：调整 learning_rate、lora_r、lora_alpha 等超参数
+- **训练曲线可视化**：模拟展示 loss 变化趋势
+- **训练前后对比**：直观展示微调效果
+- **参数详解**：每个参数都有面向新手的详细解释
+
+### 3. 自适应学习中心
+- **智能出题**：根据学习进度推荐练习题
+- **多种题型**：选择题、代码填空、代码纠错、概念解释
+- **知识点追踪**：记录各知识点掌握度
+- **即时反馈**：答题后获得详细解析和建议
+
+## 技术栈
+
+- **前端**：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui
+- **后端**：Node.js + Express + tRPC
+- **数据库**：TiDB (MySQL 兼容)
+- **LLM**：Qwen API (OpenAI 兼容格式)
+
+## 项目结构
+
+```
+llm-learning-classroom/
+├── client/                 # 前端代码
+│   ├── src/
+│   │   ├── components/     # 可复用组件
+│   │   │   ├── ParamConsole.tsx    # 参数控制台
+│   │   │   ├── CodeClassroom.tsx   # 代码教室
+│   │   │   └── ui/                 # shadcn/ui 组件
+│   │   ├── pages/          # 页面组件
+│   │   │   ├── Home.tsx           # 文本标注实验台
+│   │   │   ├── LoRALab.tsx        # LoRA 微调教学
+│   │   │   └── LearningCenter.tsx # 学习中心
+│   │   ├── lib/            # 工具函数
+│   │   └── contexts/       # React Context
+│   └── public/             # 静态资源
+├── server/                 # 后端代码
+│   ├── routers.ts          # API 路由定义
+│   ├── db.ts               # 数据库操作
+│   └── _core/              # 核心模块
+├── shared/                 # 前后端共享
+│   └── types.ts            # 类型定义
+├── knowledge/              # 知识库
+│   ├── qwenParams.json     # Qwen 参数元数据
+│   ├── loraParams.json     # LoRA 参数元数据
+│   └── codeSnippets.json   # 代码解释知识库
+└── drizzle/                # 数据库 Schema
+    └── schema.ts
+```
+
+## 快速开始
+
+### 环境要求
+
+- Node.js 18+
+- pnpm 8+
+- MySQL 兼容数据库（可选，用于持久化学习状态）
+
+### 安装依赖
+
+```bash
+pnpm install
+```
+
+### 配置环境变量
+
+创建 `.env` 文件：
+
+```env
+# 数据库连接（可选）
+DATABASE_URL=mysql://user:password@host:port/database
+
+# LLM API 配置
+BUILT_IN_FORGE_API_KEY=your-api-key
+BUILT_IN_FORGE_API_URL=https://api.example.com
+
+# JWT 密钥
+JWT_SECRET=your-jwt-secret
+```
+
+### 启动开发服务器
+
+```bash
+pnpm dev
+```
+
+访问 http://localhost:3000
+
+### 构建生产版本
+
+```bash
+pnpm build
+pnpm start
+```
+
+## API 接口
+
+### 文本标注
+
+```typescript
+// POST /api/trpc/text.annotate
+{
+  texts: string[],        // 要标注的文本数组
+  model: string,          // 模型名称
+  taskType: "sentiment" | "classification" | "extraction" | "custom",
+  promptTemplate: string, // 提示词模板
+  params: {               // 可选参数
+    temperature?: number,
+    top_p?: number,
+    max_tokens?: number,
+    // ...
+  }
+}
+```
+
+### LoRA 模拟
+
+```typescript
+// POST /api/trpc/lora.simulate
+{
+  params: {
+    learning_rate: number,
+    num_epochs: number,
+    lora_r: number,
+    lora_alpha: number,
+    lora_dropout: number,
+    batch_size: number,
+    warmup_ratio: number,
+    weight_decay: number
+  },
+  taskDescription: string,
+  trainDataSummary: string,
+  sampleInputs: string[]
+}
+```
+
+### 学习引擎
+
+```typescript
+// GET /api/trpc/engine.getState
+// 获取当前用户的学习状态
+
+// POST /api/trpc/engine.generateQuiz
+{
+  preferredTopic?: string,
+  preferredType?: "code_fill" | "code_fix" | "multiple_choice" | "concept_explain"
+}
+
+// POST /api/trpc/engine.evaluateAnswer
+{
+  quizId: string,
+  quizType: string,
+  topic: string,
+  difficulty: "easy" | "medium" | "hard",
+  question: string,
+  userAnswer: string,
+  correctAnswer?: string
+}
+```
+
+## 参数说明
+
+### Qwen 生成参数
+
+| 参数 | 类型 | 范围 | 说明 |
+|------|------|------|------|
+| temperature | number | 0-2 | 控制输出随机性 |
+| top_p | number | 0-1 | 核采样阈值 |
+| max_tokens | number | 1-8192 | 最大生成长度 |
+| repetition_penalty | number | 1-2 | 重复惩罚系数 |
+| seed | number | - | 随机种子（可选） |
+
+### LoRA 微调参数
+
+| 参数 | 类型 | 推荐值 | 说明 |
+|------|------|--------|------|
+| learning_rate | number | 1e-4 | 学习率 |
+| num_epochs | number | 3 | 训练轮数 |
+| lora_r | number | 8 | LoRA 秩 |
+| lora_alpha | number | 16 | LoRA 缩放因子 |
+| lora_dropout | number | 0.1 | Dropout 比例 |
+| batch_size | number | 4 | 批次大小 |
+
+## 贡献指南
+
+欢迎提交 Issue 和 Pull Request！
+
+1. Fork 本仓库
+2. 创建特性分支：`git checkout -b feature/amazing-feature`
+3. 提交更改：`git commit -m 'Add amazing feature'`
+4. 推送分支：`git push origin feature/amazing-feature`
+5. 提交 Pull Request
+
+## 许可证
+
+MIT License
+
+## 致谢
+
+- [Qwen](https://github.com/QwenLM/Qwen) - 阿里云通义千问大模型
+- [shadcn/ui](https://ui.shadcn.com/) - 精美的 React 组件库
+- [Tailwind CSS](https://tailwindcss.com/) - 实用优先的 CSS 框架

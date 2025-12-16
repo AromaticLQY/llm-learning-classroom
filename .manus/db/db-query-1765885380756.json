@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `quiz_records` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `userId` int NOT NULL,\n  `quizType` varchar(32) NOT NULL,\n  `topic` varchar(128) NOT NULL,\n  `difficulty` enum('easy','medium','hard') NOT NULL,\n  `quizContent` json NOT NULL,\n  `userAnswer` text NOT NULL,\n  `isCorrect` int NOT NULL,\n  `score` int NOT NULL,\n  `feedback` text,\n  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  CONSTRAINT `quiz_records_id` PRIMARY KEY(`id`),\n  CONSTRAINT `quiz_records_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE NO ACTION ON UPDATE NO ACTION\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3MR9TFeGtmEJKnc.2a72e8133dd9 --database en7abZMayUg3tp27xy9q69 --execute CREATE TABLE IF NOT EXISTS `quiz_records` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `userId` int NOT NULL,\n  `quizType` varchar(32) NOT NULL,\n  `topic` varchar(128) NOT NULL,\n  `difficulty` enum('easy','medium','hard') NOT NULL,\n  `quizContent` json NOT NULL,\n  `userAnswer` text NOT NULL,\n  `isCorrect` int NOT NULL,\n  `score` int NOT NULL,\n  `feedback` text,\n  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  CONSTRAINT `quiz_records_id` PRIMARY KEY(`id`),\n  CONSTRAINT `quiz_records_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`) ON DELETE NO ACTION ON UPDATE NO ACTION\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1539
+}

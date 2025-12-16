@@ -1,0 +1,144 @@
+{
+  "parameters": [
+    {
+      "name": "learning_rate",
+      "label": "学习率 (Learning Rate)",
+      "group": "training",
+      "type": "slider",
+      "range": [0.00001, 0.01],
+      "step": 0.00001,
+      "defaultValue": 0.0001,
+      "shortDescription": "控制每次更新时参数调整的幅度，就像学习时的"步子大小"。",
+      "longExplanation": "学习率是深度学习中最关键的超参数之一。它决定了模型在每次迭代时，根据梯度更新参数的幅度。学习率太大，模型可能会"跳过"最优解，导致训练不稳定甚至发散；学习率太小，训练会非常缓慢，可能陷入局部最优。对于 LoRA 微调，由于只更新少量参数，通常可以使用比全量微调更大的学习率。常见的起始值是 1e-4 到 3e-4，然后根据训练曲线调整。",
+      "examples": [
+        { "value": 0.00001, "description": "非常保守的学习率，训练稳定但缓慢，适合已经接近收敛时的精调。" },
+        { "value": 0.0001, "description": "LoRA 微调的常用学习率，在稳定性和速度之间取得平衡。" },
+        { "value": 0.001, "description": "较大的学习率，训练快但可能不稳定，需要配合学习率调度器使用。" }
+      ]
+    },
+    {
+      "name": "num_epochs",
+      "label": "训练轮数 (Epochs)",
+      "group": "training",
+      "type": "number",
+      "range": [1, 20],
+      "step": 1,
+      "defaultValue": 3,
+      "shortDescription": "完整遍历训练数据的次数，决定模型"复习"数据多少遍。",
+      "longExplanation": "一个 epoch 表示模型完整地看过一遍所有训练数据。增加 epoch 数可以让模型更充分地学习数据中的模式，但也增加了过拟合的风险——模型可能会"死记硬背"训练数据而失去泛化能力。对于 LoRA 微调，由于参数量少，通常 1-5 个 epoch 就足够了。如果验证集的 loss 开始上升而训练集 loss 继续下降，说明出现了过拟合，应该减少 epoch 或增加正则化。",
+      "examples": [
+        { "value": 1, "description": "只训练一轮，适合数据量大或担心过拟合的情况。" },
+        { "value": 3, "description": "常用的默认值，让模型有足够机会学习但不至于过拟合。" },
+        { "value": 10, "description": "较多轮数，适合数据量小且需要充分学习的场景，但要监控过拟合。" }
+      ]
+    },
+    {
+      "name": "lora_r",
+      "label": "LoRA 秩 (Rank)",
+      "group": "lora",
+      "type": "number",
+      "range": [4, 128],
+      "step": 4,
+      "defaultValue": 8,
+      "shortDescription": "LoRA 矩阵的秩，决定了可训练参数的数量和表达能力。",
+      "longExplanation": "LoRA（Low-Rank Adaptation）的核心思想是用两个小矩阵的乘积来近似原始的大矩阵更新。r（秩）决定了这两个小矩阵的维度。r 越大，LoRA 能表达的变化越复杂，但参数量也越多；r 越小，参数量少但表达能力有限。实践中，r=8 或 r=16 通常是很好的起点。对于简单任务（如情感分类），r=4 可能就够了；对于复杂任务（如风格迁移），可能需要 r=32 或更高。",
+      "examples": [
+        { "value": 4, "description": "最小的秩，参数量最少，适合简单任务或资源受限的情况。" },
+        { "value": 8, "description": "常用的默认值，在效果和效率之间取得良好平衡。" },
+        { "value": 32, "description": "较大的秩，表达能力更强，适合复杂任务但需要更多计算资源。" }
+      ]
+    },
+    {
+      "name": "lora_alpha",
+      "label": "LoRA Alpha",
+      "group": "lora",
+      "type": "number",
+      "range": [8, 64],
+      "step": 8,
+      "defaultValue": 16,
+      "shortDescription": "LoRA 的缩放因子，控制 LoRA 更新对原模型的影响程度。",
+      "longExplanation": "lora_alpha 是一个缩放参数，实际的缩放系数是 alpha/r。这个设计让你可以在改变 r 的同时保持相似的更新幅度。例如，当 alpha=16, r=8 时，缩放系数是 2；如果改成 r=16，缩放系数变成 1。通常 alpha 设为 r 的 1-2 倍。较大的 alpha 意味着 LoRA 的更新对最终输出影响更大，但也可能导致训练不稳定。",
+      "examples": [
+        { "value": 8, "description": "较小的 alpha，LoRA 更新的影响较温和。" },
+        { "value": 16, "description": "常用的默认值，通常设为 r 的两倍。" },
+        { "value": 32, "description": "较大的 alpha，LoRA 更新影响更显著，适合需要较大改变的任务。" }
+      ]
+    },
+    {
+      "name": "lora_dropout",
+      "label": "LoRA Dropout",
+      "group": "lora",
+      "type": "slider",
+      "range": [0, 0.5],
+      "step": 0.05,
+      "defaultValue": 0.1,
+      "shortDescription": "在 LoRA 层中随机丢弃部分连接，防止过拟合。",
+      "longExplanation": "Dropout 是一种正则化技术，在训练时随机将一部分神经元的输出设为 0。这迫使模型不能过度依赖任何单个特征，从而提高泛化能力。对于 LoRA 微调，由于参数量本来就少，过拟合风险相对较低，所以 dropout 通常设得比较小（0.05-0.1）。如果你的训练数据很少，可以适当增加 dropout；如果数据充足，可以设为 0。",
+      "examples": [
+        { "value": 0, "description": "不使用 dropout，适合数据量充足的情况。" },
+        { "value": 0.1, "description": "轻微的 dropout，常用的默认值。" },
+        { "value": 0.3, "description": "较强的 dropout，适合数据量少、容易过拟合的情况。" }
+      ]
+    },
+    {
+      "name": "batch_size",
+      "label": "批次大小 (Batch Size)",
+      "group": "training",
+      "type": "number",
+      "range": [1, 64],
+      "step": 1,
+      "defaultValue": 8,
+      "shortDescription": "每次更新参数时使用的样本数量，影响训练稳定性和速度。",
+      "longExplanation": "Batch size 决定了每次梯度更新使用多少个训练样本。较大的 batch size 使梯度估计更准确、训练更稳定，但需要更多显存；较小的 batch size 引入更多噪声，可能有正则化效果，但训练可能不稳定。对于 LoRA 微调，由于参数量少，通常可以使用较大的 batch size。如果显存不够，可以使用梯度累积来模拟大 batch。",
+      "examples": [
+        { "value": 1, "description": "最小的 batch，每个样本更新一次，噪声大但显存需求最低。" },
+        { "value": 8, "description": "常用的默认值，在稳定性和显存之间取得平衡。" },
+        { "value": 32, "description": "较大的 batch，训练更稳定，但需要更多显存。" }
+      ]
+    },
+    {
+      "name": "warmup_ratio",
+      "label": "预热比例 (Warmup Ratio)",
+      "group": "training",
+      "type": "slider",
+      "range": [0, 0.2],
+      "step": 0.01,
+      "defaultValue": 0.03,
+      "shortDescription": "训练初期逐渐增加学习率的比例，帮助模型稳定起步。",
+      "longExplanation": "Warmup 是一种学习率调度策略，在训练开始时使用较小的学习率，然后逐渐增加到设定值。这有助于避免训练初期因为随机初始化导致的不稳定。warmup_ratio 表示预热阶段占总训练步数的比例。例如，warmup_ratio=0.1 且总共训练 1000 步，则前 100 步是预热阶段。对于 LoRA 微调，通常 3%-10% 的预热就足够了。",
+      "examples": [
+        { "value": 0, "description": "不使用预热，直接以设定的学习率开始训练。" },
+        { "value": 0.03, "description": "3% 的预热，常用的默认值。" },
+        { "value": 0.1, "description": "10% 的预热，适合学习率较大或训练不稳定的情况。" }
+      ]
+    },
+    {
+      "name": "weight_decay",
+      "label": "权重衰减 (Weight Decay)",
+      "group": "training",
+      "type": "slider",
+      "range": [0, 0.1],
+      "step": 0.01,
+      "defaultValue": 0.01,
+      "shortDescription": "对大权重施加惩罚，防止模型过于复杂导致过拟合。",
+      "longExplanation": "Weight decay（权重衰减）是一种正则化技术，通过在损失函数中添加权重的 L2 范数惩罚项，鼓励模型使用较小的权重值。这有助于防止过拟合，使模型更加平滑和稳定。对于 LoRA 微调，由于参数量本来就少，weight decay 通常设得比较小（0.01-0.05）。如果模型出现过拟合，可以适当增加这个值。",
+      "examples": [
+        { "value": 0, "description": "不使用权重衰减，适合数据量充足的情况。" },
+        { "value": 0.01, "description": "轻微的权重衰减，常用的默认值。" },
+        { "value": 0.05, "description": "较强的权重衰减，适合防止过拟合。" }
+      ]
+    }
+  ],
+  "groups": {
+    "training": {
+      "label": "训练参数",
+      "description": "控制训练过程的基本参数",
+      "defaultExpanded": true
+    },
+    "lora": {
+      "label": "LoRA 参数",
+      "description": "LoRA 特有的参数，控制低秩适配的行为",
+      "defaultExpanded": true
+    }
+  }
+}

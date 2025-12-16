@@ -1,0 +1,266 @@
+{
+  "parameters": [
+    {
+      "name": "temperature",
+      "label": "温度 (Temperature)",
+      "group": "common",
+      "type": "slider",
+      "range": [0, 2],
+      "step": 0.1,
+      "defaultValue": 0.7,
+      "shortDescription": "控制输出的随机性，就像调节"创意开关"——值越低越保守，值越高越天马行空。",
+      "longExplanation": "Temperature 是大语言模型中最重要的参数之一，它控制着模型生成文本时的随机程度。从技术角度讲，它会调整模型输出概率分布的"锐度"：当 temperature 接近 0 时，模型会几乎总是选择概率最高的下一个词，输出非常确定和可预测；当 temperature 较高时，模型会给低概率的词更多机会被选中，从而产生更多样化、更有创意的输出。常见误区是认为 temperature 越高越好——实际上过高的值（如 >1.5）可能导致输出变得混乱、不连贯。对于需要准确性的任务（如分类、信息抽取），建议使用较低的值（0.1-0.3）；对于创意写作，可以尝试 0.7-1.0。",
+      "examples": [
+        {
+          "value": 0.1,
+          "description": "输出高度确定，几乎每次运行结果相同。适合做情感分类、实体抽取等需要一致性的任务。"
+        },
+        {
+          "value": 0.7,
+          "description": "平衡创意与连贯性的默认值。适合大多数对话和内容生成场景。"
+        },
+        {
+          "value": 1.2,
+          "description": "输出更加多样和出人意料，但可能出现逻辑跳跃。适合头脑风暴或创意写作。"
+        }
+      ]
+    },
+    {
+      "name": "top_p",
+      "label": "核采样 (Top-P)",
+      "group": "common",
+      "type": "slider",
+      "range": [0, 1],
+      "step": 0.05,
+      "defaultValue": 0.8,
+      "shortDescription": "只从概率累计达到 P 的候选词中采样，像是给模型设置一个"词汇范围"。",
+      "longExplanation": "Top-P（也叫 Nucleus Sampling，核采样）是另一种控制输出多样性的方法。它的工作原理是：将所有可能的下一个词按概率从高到低排序，然后只保留累计概率达到 P 值的那些词作为候选。例如，top_p=0.8 意味着模型只会从累计概率占 80% 的词中选择。这种方法的优点是能自适应地调整候选词数量：当模型很确定时（某个词概率很高），候选词会很少；当模型不确定时，候选词会更多。通常建议 temperature 和 top_p 只调整其中一个，同时调整可能产生难以预测的效果。对于标注任务，建议 top_p 设为 0.1-0.3 以获得更确定的输出。",
+      "examples": [
+        {
+          "value": 0.1,
+          "description": "只考虑最高概率的少数几个词，输出非常保守和可预测。"
+        },
+        {
+          "value": 0.8,
+          "description": "保留大部分合理的候选词，在多样性和质量之间取得平衡。"
+        },
+        {
+          "value": 0.95,
+          "description": "几乎所有词都有机会被选中，输出更加多样但可能偏离主题。"
+        }
+      ]
+    },
+    {
+      "name": "top_k",
+      "label": "Top-K 采样",
+      "group": "common",
+      "type": "number",
+      "range": [1, 100],
+      "step": 1,
+      "defaultValue": 50,
+      "shortDescription": "只从概率最高的 K 个词中选择，像是限制模型的"词汇表大小"。",
+      "longExplanation": "Top-K 采样是最直观的采样策略：无论概率分布如何，都只保留概率最高的 K 个词作为候选。例如，top_k=50 意味着每次生成时只从最可能的 50 个词中选择。这种方法简单有效，但有一个缺点：它不能自适应调整。当模型很确定时（比如只有一个词概率很高），保留 50 个候选词可能引入太多噪音；当模型不确定时，50 个词可能又不够。因此，很多实践中会将 top_k 与 top_p 结合使用，或者只使用 top_p。对于 Qwen，如果同时设置了 top_k 和 top_p，会先应用 top_k 筛选，再应用 top_p。",
+      "examples": [
+        {
+          "value": 1,
+          "description": "贪婪解码，总是选择概率最高的词。输出完全确定，没有随机性。"
+        },
+        {
+          "value": 50,
+          "description": "从 50 个最可能的词中采样，是常用的默认值。"
+        },
+        {
+          "value": 100,
+          "description": "候选词更多，输出更多样，但也更容易出现不相关的内容。"
+        }
+      ]
+    },
+    {
+      "name": "max_tokens",
+      "label": "最大生成长度",
+      "group": "common",
+      "type": "number",
+      "range": [1, 8192],
+      "step": 1,
+      "defaultValue": 1024,
+      "shortDescription": "限制模型最多生成多少个 token（大约等于 0.7 个汉字或 0.75 个英文单词）。",
+      "longExplanation": "Max Tokens 设置了模型单次生成的最大长度上限。这里的 token 不是字符也不是单词，而是模型内部使用的文本单元。对于中文，一个汉字通常是 1-2 个 token；对于英文，一个单词通常是 1-3 个 token。设置这个参数时需要考虑两点：一是任务需要多长的输出（分类任务可能只需要几十个 token，而文章生成可能需要几千个）；二是成本考虑（生成的 token 越多，API 调用费用越高）。注意，这个参数只是上限，模型可能在达到上限前就自然结束生成（遇到结束符）。如果输出被截断了，可能需要增加这个值。",
+      "examples": [
+        {
+          "value": 50,
+          "description": "适合简短回答，如分类标签、是/否判断等。"
+        },
+        {
+          "value": 512,
+          "description": "适合中等长度的回答，如简短解释、摘要等。"
+        },
+        {
+          "value": 2048,
+          "description": "适合较长的内容生成，如详细分析、文章段落等。"
+        }
+      ]
+    },
+    {
+      "name": "repetition_penalty",
+      "label": "重复惩罚",
+      "group": "advanced",
+      "type": "slider",
+      "range": [1, 2],
+      "step": 0.05,
+      "defaultValue": 1.1,
+      "shortDescription": "降低已出现词汇再次出现的概率，防止模型"复读机"式地重复自己。",
+      "longExplanation": "Repetition Penalty（重复惩罚）用于解决语言模型常见的重复问题。当这个值大于 1 时，模型会降低已经生成过的词再次出现的概率。值越大，惩罚越强，模型越不倾向于重复。但要注意，过高的惩罚（如 >1.5）可能导致模型为了避免重复而使用不自然的表达，或者在需要重复的场景（如列举、强调）表现不佳。对于结构化输出任务（如 JSON 生成），建议使用较低的值（1.0-1.1），因为 JSON 中键名等内容本来就需要重复。对于创意写作，可以适当提高到 1.1-1.3。",
+      "examples": [
+        {
+          "value": 1.0,
+          "description": "不施加重复惩罚，模型可能会重复某些短语或句子。"
+        },
+        {
+          "value": 1.1,
+          "description": "轻微惩罚，减少明显的重复但保持自然流畅。"
+        },
+        {
+          "value": 1.5,
+          "description": "较强惩罚，强制模型使用更多样的表达，但可能显得生硬。"
+        }
+      ]
+    },
+    {
+      "name": "seed",
+      "label": "随机种子",
+      "group": "advanced",
+      "type": "number",
+      "range": [0, 999999999],
+      "step": 1,
+      "defaultValue": null,
+      "shortDescription": "固定随机数生成器的起点，让相同输入产生相同输出，便于复现结果。",
+      "longExplanation": "Seed（随机种子）是控制随机数生成器初始状态的参数。在机器学习中，很多操作涉及随机性（如采样），设置相同的 seed 可以确保这些随机操作产生相同的结果。这对于调试和结果复现非常重要：当你发现一个特别好（或特别差）的输出时，记录下 seed 值就能再次得到相同的结果。需要注意的是，seed 只能保证在相同模型、相同参数、相同输入的情况下输出一致；如果改变了任何其他设置，输出仍会不同。在生产环境中，通常不设置 seed（让其随机），以获得更多样的输出。",
+      "examples": [
+        {
+          "value": null,
+          "description": "不设置种子，每次调用结果可能不同（默认行为）。"
+        },
+        {
+          "value": 42,
+          "description": "经典的测试种子值，相同输入会得到相同输出，便于调试。"
+        },
+        {
+          "value": 12345,
+          "description": "任意固定值，用于实验结果的复现和对比。"
+        }
+      ]
+    },
+    {
+      "name": "stop",
+      "label": "停止词",
+      "group": "advanced",
+      "type": "text",
+      "range": null,
+      "step": null,
+      "defaultValue": "",
+      "shortDescription": "当模型生成这些词/符号时立即停止，用于控制输出边界。",
+      "longExplanation": "Stop（停止词/停止序列）让你可以指定一些特殊的字符串，当模型生成这些内容时会立即停止生成。这在很多场景下非常有用：比如你想让模型只生成一个 JSON 对象，可以设置 stop=['}'] 让它在第一个右花括号后停止；或者在对话场景中，设置 stop=['用户:', 'Human:'] 防止模型继续"扮演"用户说话。可以设置多个停止词，模型遇到任意一个都会停止。停止词本身不会包含在输出中。这个参数对于精确控制输出格式特别有帮助，尤其是在需要解析模型输出的自动化流程中。",
+      "examples": [
+        {
+          "value": "",
+          "description": "不设置停止词，模型自然结束或达到 max_tokens 时停止。"
+        },
+        {
+          "value": "\\n\\n",
+          "description": "遇到连续两个换行时停止，适合生成单个段落。"
+        },
+        {
+          "value": "```",
+          "description": "遇到代码块结束标记时停止，适合生成代码片段。"
+        }
+      ]
+    },
+    {
+      "name": "presence_penalty",
+      "label": "存在惩罚",
+      "group": "advanced",
+      "type": "slider",
+      "range": [-2, 2],
+      "step": 0.1,
+      "defaultValue": 0,
+      "shortDescription": "对已出现过的词施加固定惩罚，鼓励模型谈论新话题。",
+      "longExplanation": "Presence Penalty（存在惩罚）与 Repetition Penalty 类似，但工作方式略有不同。它对已经出现过的词施加一个固定的惩罚值，不管这个词出现了多少次。正值会降低已出现词的概率（鼓励多样性），负值会提高已出现词的概率（鼓励一致性）。这个参数特别适合控制话题的发散程度：较高的值会促使模型不断引入新概念和新词汇，适合头脑风暴；较低的值会让模型更专注于已有话题，适合深入讨论。与 repetition_penalty 的区别在于：repetition_penalty 的惩罚程度与词出现次数相关，而 presence_penalty 是固定的。",
+      "examples": [
+        {
+          "value": 0,
+          "description": "不施加存在惩罚，模型自然地选择词汇。"
+        },
+        {
+          "value": 0.6,
+          "description": "中等惩罚，鼓励引入新词汇和概念。"
+        },
+        {
+          "value": -0.5,
+          "description": "负惩罚，鼓励重复使用已有词汇，保持话题一致性。"
+        }
+      ]
+    },
+    {
+      "name": "frequency_penalty",
+      "label": "频率惩罚",
+      "group": "advanced",
+      "type": "slider",
+      "range": [-2, 2],
+      "step": 0.1,
+      "defaultValue": 0,
+      "shortDescription": "根据词出现的次数累加惩罚，出现越多惩罚越重。",
+      "longExplanation": "Frequency Penalty（频率惩罚）根据词在已生成文本中出现的次数来调整其概率。与 presence_penalty 不同，frequency_penalty 的惩罚是累积的：一个词出现得越多，它再次出现的概率就降得越低。这对于防止模型陷入重复循环特别有效。正值会减少高频词的出现概率，负值会增加。这个参数和 presence_penalty 可以配合使用：presence_penalty 控制是否引入新话题，frequency_penalty 控制同一个词的重复程度。对于需要多样化表达的任务（如创意写作），可以设置较高的 frequency_penalty；对于需要精确重复的任务（如格式化输出），应该保持较低的值。",
+      "examples": [
+        {
+          "value": 0,
+          "description": "不施加频率惩罚，词的出现次数不影响后续选择。"
+        },
+        {
+          "value": 0.5,
+          "description": "中等惩罚，减少重复用词，使表达更丰富。"
+        },
+        {
+          "value": 1.0,
+          "description": "较强惩罚，强烈抑制重复，但可能导致表达不自然。"
+        }
+      ]
+    },
+    {
+      "name": "n",
+      "label": "生成数量",
+      "group": "advanced",
+      "type": "number",
+      "range": [1, 5],
+      "step": 1,
+      "defaultValue": 1,
+      "shortDescription": "一次请求生成多个不同的回答，方便对比和选择最佳结果。",
+      "longExplanation": "N 参数指定模型一次生成多少个独立的回答。当 n>1 时，模型会并行生成多个不同的输出（每个都是独立采样的结果），这在需要多样化选项或想要选择最佳回答时很有用。例如，设置 n=3 可以得到三个不同的回答，然后人工或程序选择最好的一个。需要注意的是，n 的增加会线性增加 API 调用的成本（生成 3 个回答的费用是 1 个的 3 倍）。在实际应用中，如果需要多样性，通常会设置 n=3-5；如果只需要一个确定的答案，保持 n=1 即可。返回的多个结果会在 API 响应的 choices 数组中。",
+      "examples": [
+        {
+          "value": 1,
+          "description": "只生成一个回答，最常用的设置。"
+        },
+        {
+          "value": 3,
+          "description": "生成三个不同的回答，可以从中选择最佳的。"
+        },
+        {
+          "value": 5,
+          "description": "生成五个回答，适合需要大量候选的场景，但成本较高。"
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "common": {
+      "label": "常用参数",
+      "description": "这些是最常调整的参数，对输出影响最大",
+      "defaultExpanded": true
+    },
+    "advanced": {
+      "label": "高级参数",
+      "description": "这些参数用于更精细的控制，通常保持默认值即可",
+      "defaultExpanded": false
+    }
+  }
+}
