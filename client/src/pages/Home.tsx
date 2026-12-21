@@ -155,6 +155,7 @@ export default function Home() {
             实时查看代码示例，深入理解每个参数的作用。
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
+            <a className="font-medium underline underline-offset-4" href="/sampling/index.html">动手试试采样概率 →</a>
             <Link href="/text-lab">
               <Button size="lg" className="gap-2">
                 开始实验

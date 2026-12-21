@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>LLM Classroom · Sampling lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 16px/1.5 system-ui;
+      background: #f2f3fb;
+      color: #1c2144;
+      margin: auto;
+      max-width: 1100px;
+      padding: 24px 5%;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 10px 0 18px;
+      border-bottom: 1px solid #d6d9ed;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+      margin: 29px 0 10px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0 0 16px;
+    }
+    p {
+      margin: 5px 0 16px;
+      color: #4d5379;
+    }
+    button,
+    select {
+      padding: 10px 15px;
+      border: 1px solid #d1d4e8;
+      background: white;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    button:hover {
+      border-color: #5e4ac8;
+    }
+    .primary {
+      background: #4335ad;
+      color: white;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+    section {
+      border: 1px solid #dfe1f4;
+      border-radius: 20px;
+      background: white;
+      padding: 22px;
+      min-width: 0;
+    }
+    input {
+      width: 100%;
+      accent-color: #5244cb;
+      margin: 10px 0 22px;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    small {
+      color: #585d80;
+    }
+    .track {
+      background: #f1f1fb;
+      height: 12px;
+      border-radius: 4px;
+      margin: 6px 0;
+      overflow: hidden;
+    }
+    .bar {
+      height: 100%;
+      background: #6554cf;
+    }
+    .second {
+      background: #188478;
+    }
+    article {
+      margin-bottom: 16px;
+    }
+    article p {
+      font-size: 14px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    a {
+      color: #4132b7;
+    }
+    .panel {
+      padding: 15px;
+      border-radius: 12px;
+      background: #f0f2ff;
+      margin-bottom: 18px;
+    }
+    .answers {
+      margin: 12px 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    footer {
+      margin-top: 24px;
+    }
+    button:focus-visible {
+      outline: 3px solid #e89b5c;
+    }
+    @media (max-width: 730px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      section {
+        padding: 16px;
+      }
+      body {
+        padding: 12px 4%;
+      }
+      button,
+      select {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <header><b>◈　LLM Classroom</b><button id="lang">中文</button></header>
+  <div id="intro"></div>
+  <main>
+    <section id="controls"></section>
+    <section id="results"></section>
+  </main>
+  <section id="quiz"></section>
+  <footer>
+    <a href="https://github.com/AromaticLQY/llm-learning-classroom"
+      >GitHub · Full classroom</a
+    ><a href="https://github.com/AromaticLQY">Qianyi Leng</a>
+  </footer>
+  <script src="lab.js"></script>
+</html>

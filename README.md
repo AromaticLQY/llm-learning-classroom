@@ -2,6 +2,14 @@
 
 How can a beginner tell whether a change in model output came from the prompt, a setting, or random variation? This Chinese-language classroom pairs annotation exercises with generated Python and JavaScript examples and a simulated LoRA training lesson.
 
+### Sampling lab · No installation
+
+Open `docs/index.html` directly in a browser. Set top-p to 1, then compare temperatures of 0, 1 and 2. Hold the seed constant to isolate a parameter, or resample to see the effect of chance. Download CSV to reproduce the chart. English and Chinese are available.
+
+The lab computes softmax and nucleus sampling on four invented scores. It does not call a model. Run `node --test tests/sampling.cjs` to check the sampler, including all 820 slider combinations for the default example.
+
+Run `python tests/lab_flow.py` with Playwright and Chromium installed to exercise both viewports and check the exported data.
+
 ### Start without credentials
 
 Use Node 22.12+ or Node 24 and pnpm 10. From the repository root run `pnpm install`, `pnpm build`, then `pnpm start`. Visit the port printed by the server, normally [localhost:3000](http://localhost:3000).
@@ -18,7 +26,7 @@ Run `pnpm check` and `pnpm exec vitest run server/classroom.test.ts` to check ty
 
 The training curves are illustrative. The exercise above is a suggested lesson, with no measured outcomes claimed.
 
-[MixYouth · Bilingual career guidance exercise](https://github.com/AromaticLQY/Vibe-learning) · [中文说明](#llm-学习教室) · [AI-assisted coding example](https://github.com/AromaticLQY/ai_vibe_coding_demo)
+[MixYouth · Career studio](https://github.com/AromaticLQY/Vibe-learning) · [中文说明](#llm-学习教室) · [AI-assisted coding example](https://github.com/AromaticLQY/ai_vibe_coding_demo)
 
 ---
 
@@ -242,3 +250,4 @@ MIT License
 - [Qwen](https://github.com/QwenLM/Qwen) - 阿里云通义千问大模型
 - [shadcn/ui](https://ui.shadcn.com/) - 精美的 React 组件库
 - [Tailwind CSS](https://tailwindcss.com/) - 实用优先的 CSS 框架
+
