@@ -10,6 +10,10 @@ How can a beginner tell whether a change in model output came from the prompt, a
 
 Open `docs/index.html` directly in a browser. Set top-p to 1, then compare temperatures of 0, 1 and 2. Hold the seed constant to isolate a parameter, or resample to see the effect of chance. Download CSV to reproduce the chart. English and Chinese are available.
 
+**Run a paired experiment.** Save A with temperature 1 and top-p 1. Resample. The observed frequencies can move even when the theoretical distance is zero. Restore A, set temperature to zero, then compare the two distributions with the same random sequence. Export both runs in one CSV and check the four rows for each condition.
+
+The distance is half the sum of absolute differences in token probabilities. It ranges from zero for identical distributions to one for disjoint support. Each token’s change is shown in percentage points.
+
 The lab computes softmax and nucleus sampling on four invented scores. It does not call a model. Run `node --test tests/sampling.cjs` to check the sampler, including all 820 slider combinations for the default example.
 
 Run `python tests/lab_flow.py` with Playwright and Chromium installed to exercise both viewports and check the exported data.

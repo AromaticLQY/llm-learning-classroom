@@ -31,3 +31,10 @@ test("same seed reproduces the run and a new seed changes it", () => {
   assert.deepEqual(sample(ps, 1000), sample(ps, 1000, 42));
   assert.notDeepEqual(sample(ps, 1000), sample(ps, 1000, 43));
 });
+
+test("total variation is zero for identical runs and one for disjoint support", () => {
+  const { distance } = require("../docs/lab.js");
+  assert.equal(distance([1, 0], [0, 1]), 1);
+  assert.equal(distance([0.4, 0.6], [0.4, 0.6]), 0);
+  assert.equal(distance([0.5, 0.5], [0.25, 0.75]), 0.25);
+});

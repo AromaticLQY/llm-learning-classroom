@@ -21,6 +21,16 @@ with sync_playwright() as p:
         with open(dl.value.path()) as f: data=list(csv.DictReader(f))
         assert [int(row['count']) for row in data]==[100,0,0,0]
         assert data[0]['seed']=='43'
+        t.click('#pin')
+        t.click('#resample')
+        assert '理论概率转移量 0.0%' in t.inner_text('#compare')
+        t.press('#temp','End')
+        with t.expect_download() as dl: t.click('#export')
+        with open(dl.value.path()) as f: rows=list(csv.DictReader(f))
+        assert [x['run'] for x in rows]==['A']*4+['B']*4
+        assert rows[0]['probability']!=rows[4]['probability']
+        t.click('#restore')
+        assert t.inner_text('#temperature')=='0.00'
         t.click('#reset')
         assert t.inner_text('#temperature')=='1.00'
         print(w,'passed')

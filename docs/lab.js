@@ -26,9 +26,14 @@ function sample(probs, n, seed = 42) {
   }
   return counts;
 }
-if (typeof module !== "undefined") module.exports = { probabilities, sample };
+function distance(a, b) {
+  return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / 2;
+}
+if (typeof module !== "undefined")
+  module.exports = { probabilities, sample, distance };
 if (typeof document !== "undefined") {
   const $ = (s) => document.querySelector(s);
+  let baseline = null;
   let zh = navigator.language.startsWith("zh"),
     temp = 1,
     p = 1,
@@ -66,8 +71,50 @@ if (typeof document !== "undefined") {
   <div class="track"><div class="bar second" style="width:${pct(hits[i] / n)}"></div></div></article>`,
     )
     .join("")}
-  <div class="row"><small>${ps.filter((v) => v > 0).length} ${t(ps.filter(v => v > 0).length === 1 ? "candidate kept" : "candidates kept", "个候选保留")} · seed ${seed}</small>
+  <div class="row"><small>${ps.filter((v) => v > 0).length} ${t(ps.filter((v) => v > 0).length === 1 ? "candidate kept" : "candidates kept", "个候选保留")} · seed ${seed}</small>
   <button id="resample">${t("Resample", "再抽一次")}</button></div>`;
+    const A = baseline;
+    const changed =
+      A &&
+      [
+        scenario !== A.scenario,
+        temp !== A.temp,
+        p !== A.p,
+        n !== A.n,
+        seed !== A.seed,
+      ].filter(Boolean).length;
+    $("#compare").innerHTML =
+      `<div class="row"><h2>${t("Compare two runs", "对比两次实验")}</h2><button id="pin">${A ? t("Replace A", "替换 A") : t("Save current run as A", "把当前实验存为 A")}</button></div>` +
+      (!A
+        ? t(
+            "Save a baseline, then change one slider. Predict which word will gain the most.",
+            "保存基准，预测哪个词的概率增幅最大，再移动一个滑块。",
+          )
+        : `<p>A · T ${A.temp} · top-p ${A.p} · n ${A.n} · seed ${A.seed}<br>B · T ${temp} · top-p ${p} · n ${n} · seed ${seed}</p>
+    <b>${t("Probability mass moved", "理论概率转移量")} ${pct(distance(A.ps, ps))} · ${t("Observed distance", "实测距离")} ${pct(
+      distance(
+        A.hits.map((x) => x / A.n),
+        hits.map((x) => x / n),
+      ),
+    )}</b>
+    <p>${t("Half the sum of absolute differences across tokens. Zero means identical distributions.", "各词差值取绝对值，相加再除以二。零表示两个分布相同。")}</p>
+    ${tokens.map((name, i) => `<div class="row"><b>${name}</b><span>${pct(A.ps[i])} → ${pct(ps[i])}　${ps[i] > A.ps[i] ? "+" : ""}${((ps[i] - A.ps[i]) * 100).toFixed(1)} pp</span></div>`).join("")}
+    <p>${changed > 1 ? t("Multiple settings changed. Restore A and vary only one to isolate its effect.", "多个条件发生变化。恢复 A，只改一个条件才能单独观察其作用。") : !changed ? t("Try resampling without moving a slider.", "不动滑块，试试再抽一次。") : seed !== A.seed || n !== A.n ? t("Only sampling changed. The theoretical probabilities stay fixed.", "只有抽样条件变了，理论概率保持不变。") : t("One parameter changed. Both runs use the same random sequence.", "只改变了一个参数。两组使用同一随机数序列。")}</p>
+    <button id="restore">${t("Restore A", "恢复 A")}</button> <button id="unpin">${t("Clear A", "清除 A")}</button>`);
+    $("#pin").onclick = () => {
+      baseline = { ps, hits, temp, p, scenario, seed, n };
+      chart();
+    };
+    if (A) {
+      $("#restore").onclick = () => {
+        ({ temp, p, scenario, seed, n } = A);
+        render();
+      };
+      $("#unpin").onclick = () => {
+        baseline = null;
+        chart();
+      };
+    }
     $("#resample").onclick = () => {
       seed++;
       chart();
@@ -108,15 +155,15 @@ if (typeof document !== "undefined") {
       temp = p = 1;
       n = 1000;
       seed = 42;
+      baseline = null;
       answer = null;
       render();
     };
     $("#export").onclick = () => {
       const ps = current(),
         counts = sample(ps, n, seed);
-      const csv = [
-        "token,score,temperature,top_p,seed,n,probability,count",
-        ...ps.map((v, i) =>
+      const rows = ({ scenario, temp, p, n, seed, ps, hits }, label) =>
+        ps.map((v, i) =>
           [
             ["tea", "coffee", "water", "juice"][i],
             scores[scenario][i],
@@ -125,8 +172,16 @@ if (typeof document !== "undefined") {
             seed,
             n,
             v,
-            counts[i],
+            hits[i],
+            label,
           ].join(","),
+        );
+      const csv = [
+        "token,score,temperature,top_p,seed,n,probability,count,run",
+        ...(baseline ? rows(baseline, "A") : []),
+        ...rows(
+          { scenario, temp, p, n, seed, ps, hits: counts },
+          baseline ? "B" : "single",
         ),
       ].join("\n");
       const a = document.createElement("a");
