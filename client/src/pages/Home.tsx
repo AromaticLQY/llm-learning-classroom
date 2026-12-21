@@ -106,7 +106,7 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       {/* 顶部导航 */}
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container flex items-center justify-between h-16">
+        <div className="container flex flex-col gap-2 py-2 items-center sm:flex-row sm:justify-between sm:h-16">
           <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
             <div className="bg-primary/10 p-2 rounded-lg">
               <Sparkles className="h-6 w-6 text-primary" />
@@ -115,7 +115,7 @@ export default function Home() {
               <h1 className="font-bold text-lg">Qwen 学习教室</h1>
             </div>
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center justify-center flex-wrap gap-1 [&_svg]:max-sm:hidden [&_button]:max-sm:px-1 [&_button]:max-sm:text-xs">
             <Link href="/text-lab">
               <Button variant="ghost" size="sm" className="gap-2">
                 <FileText className="h-4 w-4" />
@@ -151,10 +151,10 @@ export default function Home() {
             <span className="text-primary">参数 + 代码学习教室</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
-            通过交互式实验和自适应学习，掌握 Qwen API 的使用方法。
+            无需密钥即可练习、预览代码和模拟训练。在线标注需要配置模型服务。
             实时查看代码示例，深入理解每个参数的作用。
           </p>
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/text-lab">
               <Button size="lg" className="gap-2">
                 开始实验
@@ -267,3 +267,4 @@ export default function Home() {
     </div>
   );
 }
+

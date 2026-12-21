@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Copy, Check, Code2, BookOpen, ChevronRight, Loader2, Sparkles, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,7 +30,7 @@ const codeExplanations: Record<string, { short: string; long: string; level?: st
     short: "设置 API 访问凭证（认证头）。",
     long: "Authorization 头用于身份验证，告诉服务器你是谁。'Bearer' 是一种常见的认证方案，后面跟着你的 API Key。请务必保护好你的 API Key，不要在公开代码中暴露它。建议使用环境变量来存储敏感信息。",
     level: "beginner",
-    examples: ["export QWEN_API_KEY='your-key'", "api_key = os.environ.get('QWEN_API_KEY')"]
+    examples: ["export LLM_API_KEY='your-key'", "api_key = os.environ.get('LLM_API_KEY')"]
   },
   CONTENT_TYPE: {
     short: "声明请求体的数据格式为 JSON。",
@@ -231,7 +230,7 @@ export function CodeClassroom({
   return (
     <Card className={cn("flex flex-col", className)}>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-3 items-center justify-between">
           <div>
             <CardTitle className="text-lg flex items-center gap-2">
               <span className="bg-primary/10 p-1.5 rounded">
@@ -254,16 +253,16 @@ export function CodeClassroom({
                 <TabsTrigger value="javascript" className="text-xs px-3">JavaScript</TabsTrigger>
               </TabsList>
             </Tabs>
-            <Button variant="outline" size="sm" onClick={handleCopy}>
+            <Button variant="outline" size="sm" aria-label="复制代码" onClick={handleCopy}>
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="flex-1 flex gap-4 min-h-0">
+      <CardContent className="flex flex-col gap-4 min-w-0 px-2">
         {/* 代码区域 */}
         <div className="flex-1 min-w-0">
-          <ScrollArea className="h-[400px] rounded-lg bg-[#1e1e2e] p-4">
+          <div className="overflow-auto h-[400px] rounded-lg bg-[#1e1e2e] p-4">
             <pre className="text-sm font-mono">
               {codeLines.map((line, index) => (
                 <div
@@ -286,11 +285,11 @@ export function CodeClassroom({
                 </div>
               ))}
             </pre>
-          </ScrollArea>
+          </div>
         </div>
 
         {/* 解释面板 */}
-        <div className="w-80 flex-shrink-0">
+        <div className="w-full min-w-0">
           <Card className="h-full">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -393,7 +392,7 @@ export function CodeClassroom({
                 <div className="flex flex-col items-center justify-center h-32 text-center">
                   <ChevronRight className="h-8 w-8 text-muted-foreground/30 mb-2" />
                   <p className="text-sm text-muted-foreground">
-                    点击左侧代码行
+                    点击上方代码行
                   </p>
                   <p className="text-xs text-muted-foreground">
                     查看详细解释
@@ -417,11 +416,12 @@ function generatePythonCode(
 ): CodeLine[] {
   const lines: CodeLine[] = [
     { code: "import requests", explanationKey: "IMPORT_REQUESTS" },
+    { code: "import os" },
     { code: "import json", explanationKey: "IMPORT_JSON" },
     { code: "" },
     { code: "# API 配置" },
-    { code: `API_URL = "${snapshot?.url || '/v1/chat/completions'}"`, explanationKey: "API_URL" },
-    { code: `API_KEY = "your-api-key-here"  # 请替换为你的 API Key`, explanationKey: "API_KEY" },
+    { code: `API_URL = os.environ["LLM_API_URL"]`, explanationKey: "API_URL" },
+    { code: `API_KEY = os.environ["LLM_API_KEY"]`, explanationKey: "API_KEY" },
     { code: "" },
     { code: "# 请求头", explanationKey: "CONTENT_TYPE" },
     { code: "headers = {" },
@@ -448,6 +448,7 @@ function generatePythonCode(
   if (params.max_tokens !== undefined) {
     lines.push({ code: `"max_tokens": ${params.max_tokens},`, indent: 1, explanationKey: "MAX_TOKENS" });
   }
+  if (params.top_k !== undefined) lines.push({ code: `"top_k": ${params.top_k},`, indent: 1 });
   if (params.repetition_penalty !== undefined) {
     lines.push({ code: `"repetition_penalty": ${params.repetition_penalty},`, indent: 1 });
   }
@@ -482,8 +483,8 @@ function generateJavaScriptCode(
   const lines: CodeLine[] = [
     { code: "// 使用 fetch API 调用 LLM" },
     { code: "" },
-    { code: `const API_URL = "${snapshot?.url || '/v1/chat/completions'}";`, explanationKey: "API_URL" },
-    { code: `const API_KEY = "your-api-key-here";  // 请替换为你的 API Key`, explanationKey: "API_KEY" },
+    { code: `const API_URL = process.env.LLM_API_URL;`, explanationKey: "API_URL" },
+    { code: `const API_KEY = process.env.LLM_API_KEY;`, explanationKey: "API_KEY" },
     { code: "" },
     { code: "async function callLLM() {" },
     { code: "const response = await fetch(API_URL, {", indent: 1, explanationKey: "SEND_REQUEST" },
@@ -511,6 +512,8 @@ function generateJavaScriptCode(
     lines.push({ code: `max_tokens: ${params.max_tokens},`, indent: 3, explanationKey: "MAX_TOKENS" });
   }
 
+  if (params.top_k !== undefined) lines.push({ code: `top_k: ${params.top_k},`, indent: 3 });
+  if (params.repetition_penalty !== undefined) lines.push({ code: `repetition_penalty: ${params.repetition_penalty},`, indent: 3 });
   lines.push({ code: `})`, indent: 2 });
   lines.push({ code: `});`, indent: 1 });
   lines.push({ code: "" });
@@ -532,11 +535,7 @@ function generateJavaScriptCode(
 
 // 转义字符串中的特殊字符
 function escapeString(str: string): string {
-  return str
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\n")
-    .slice(0, 50) + (str.length > 50 ? "..." : "");
+  return JSON.stringify(str).slice(1, -1);
 }
 
 // 简单的语法高亮

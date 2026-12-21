@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
+import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
 import { 
   getLearningStateByUserId, 
@@ -136,8 +137,8 @@ function extractTextContent(content: unknown): string {
 const qwenParamsSchema = z.object({
   temperature: z.number().min(0).max(2).optional(),
   top_p: z.number().min(0).max(1).optional(),
-  top_k: z.number().min(1).max(100).optional(),
-  max_tokens: z.number().min(1).max(8192).optional(),
+  top_k: z.number().int().min(1).max(100).optional(),
+  max_tokens: z.number().int().min(1).max(8192).optional(),
   repetition_penalty: z.number().min(1).max(2).optional(),
   seed: z.number().nullable().optional(),
   stop: z.string().optional(),
@@ -150,10 +151,11 @@ const qwenParamsSchema = z.object({
 // 文本标注路由
 // ==========================================
 const textRouter = router({
+  available: publicProcedure.query(() => Boolean(ENV.forgeApiKey)),
   annotate: publicProcedure
     .input(z.object({
-      texts: z.array(z.string()).min(1).max(20),
-      model: z.string().default("qwen-plus"),
+      texts: z.array(z.string().trim().min(1).max(8000)).min(1).max(20),
+      model: z.literal("qwen-plus").default("qwen-plus"),
       params: qwenParamsSchema.optional(),
       taskType: z.enum(["sentiment", "classification", "extraction", "custom"]),
       promptTemplate: z.string(),
@@ -174,8 +176,9 @@ ${taskType === 'extraction' ? '请从文本中抽取关键信息' : ''}
 重要：只输出JSON，不要输出任何其他内容。`;
 
       // 构建用户提示词
-      const userPrompt = promptTemplate.replace('{text}', texts.join('\n---\n'));
+      const userPrompt = promptTemplate.replace('{text}', () => texts.join('\n---\n'));
       
+      const { max_tokens = 2048, ...sampling } = params ?? {};
       // 记录请求快照（用于生成示例代码）
       const requestSnapshot = {
         method: "POST",
@@ -190,7 +193,7 @@ ${taskType === 'extraction' ? '请从文本中抽取关键信息' : ''}
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt }
           ],
-          ...(params || {}),
+          ...sampling, max_tokens,
         },
         timestamp: Date.now(),
       };
@@ -201,7 +204,7 @@ ${taskType === 'extraction' ? '请从文本中抽取关键信息' : ''}
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt }
           ],
-          maxTokens: params?.max_tokens || 2048,
+          model: input.model, sampling, maxTokens: max_tokens,
         });
 
         const content = extractTextContent(response.choices[0]?.message?.content);
@@ -229,12 +232,15 @@ ${taskType === 'extraction' ? '请从文本中抽取关键信息' : ''}
           }
         }
 
+        if (!Array.isArray(results) || results.length !== texts.length) {
+          throw new Error("标注数量与输入不符，请检查返回结构");
+        }
         // 标准化结果格式
         const normalizedResults = results.map((r: Record<string, unknown>, i: number) => ({
-          originalText: (r.text as string) || texts[i] || "",
+          originalText: texts[i],
           labels: Array.isArray(r.labels) ? r.labels : [String(r.labels || r.label || "未知")],
           reason: String(r.reason || r.explanation || ""),
-          confidence: typeof r.confidence === 'number' ? r.confidence : 0.8
+          confidence: typeof r.confidence === 'number' ? Math.max(0, Math.min(1, r.confidence)) : 0
         }));
 
         return {
@@ -247,7 +253,7 @@ ${taskType === 'extraction' ? '请从文本中抽取关键信息' : ''}
           } : undefined
         };
       } catch (error) {
-        console.error("Annotation error:", error);
+        
         throw new Error(`标注失败: ${error instanceof Error ? error.message : '未知错误'}`);
       }
     }),
@@ -400,7 +406,7 @@ ${context ? `上下文代码：\n${context}` : ''}
 // ==========================================
 const loraParamsSchema = z.object({
   learning_rate: z.number(),
-  num_epochs: z.number(),
+  num_epochs: z.number().int().min(1).max(100),
   lora_r: z.number(),
   lora_alpha: z.number(),
   lora_dropout: z.number(),
@@ -420,6 +426,7 @@ const loraRouter = router({
     .mutation(async ({ input }) => {
       const { params, taskDescription, trainDataSummary, sampleInputs } = input;
       
+      if (!ENV.forgeApiKey) return generateDefaultLoRAResult(params, sampleInputs);
       const prompt = `你是一个机器学习专家，请模拟一次 LoRA 微调训练过程。
 
 任务描述：${taskDescription}
@@ -487,8 +494,8 @@ function generateDefaultLoRAResult(params: z.infer<typeof loraParamsSchema>, sam
   
   for (let i = 1; i <= epochs; i++) {
     const decay = Math.exp(-0.3 * i);
-    loss = 0.3 + 2.2 * decay + Math.random() * 0.1;
-    valLoss = 0.35 + 2.4 * decay + Math.random() * 0.15;
+    loss = 0.3 + 2.2 * decay + 0.04 * Math.sin(i);
+    valLoss = 0.35 + 2.4 * decay + 0.04 * Math.cos(i) + 0.12 * Math.max(0, i - 4);
     trainingCurve.push({
       epoch: i,
       step: i * 100,
@@ -503,23 +510,22 @@ function generateDefaultLoRAResult(params: z.infer<typeof loraParamsSchema>, sam
     metrics: {
       finalLoss: Number(loss.toFixed(4)),
       finalValLoss: Number(valLoss.toFixed(4)),
-      bestEpoch: Math.max(1, epochs - 1),
+      bestEpoch: trainingCurve.reduce((best, point) => point.val_loss < best.val_loss ? point : best).epoch,
       totalTrainingTime: `${(epochs * 2.5).toFixed(1)} 分钟`,
       parameterCount: `${(params.lora_r * 768 * 2 / 1000000).toFixed(2)}M`
     },
     beforeAfterExamples: sampleInputs.map(input => ({
       input,
-      beforeOutput: "（训练前）模型输出较为通用，缺乏针对性...",
-      afterOutput: "（训练后）模型输出更加专业和准确...",
-      explanation: "经过LoRA微调后，模型在特定任务上的表现有明显提升。"
+      beforeOutput: "未接入模型",
+      afterOutput: "未执行训练",
+      explanation: "请准备独立测试集，比较真实训练前后的输出。"
     })),
     insights: [
-      `当前学习率 ${params.learning_rate} 适合 LoRA 微调，训练较为稳定。`,
-      `LoRA 秩 r=${params.lora_r} 提供了足够的表达能力，同时保持了参数效率。`,
-      `${epochs} 个 epoch 的训练使模型充分学习了任务特征，但需注意过拟合风险。`,
-      `建议监控验证集 loss，如果出现上升趋势可以提前停止训练。`
+      "将轮数改为 8，观察训练损失继续下降时验证损失是否回升。",
+      "比较最低验证损失与最后一轮，解释为什么两者可能不同。",
+      "本地曲线来自固定公式，无法判断真实超参数的优劣。"
     ],
-    parameterAnalysis: `当前参数配置分析：学习率 ${params.learning_rate} 处于合理范围；LoRA 秩 r=${params.lora_r} 在效果和效率之间取得了平衡；dropout=${params.lora_dropout} 提供了适度的正则化。整体配置适合中等规模的微调任务。`
+    parameterAnalysis: `本地演示共 ${epochs} 轮。轮数决定曲线长度，秩用于估算单个 768 维投影层的增量参数。损失值仅由轮次决定。`
   };
 }
 

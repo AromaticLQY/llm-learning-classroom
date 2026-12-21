@@ -28,6 +28,11 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // 标注任务类型
+function getPrompt(snapshot: RequestSnapshot | null, index: number): string | undefined {
+  const messages = snapshot?.body.messages;
+  if (Array.isArray(messages) && typeof messages[index]?.content === "string") return messages[index].content;
+}
+
 const taskTypes = [
   { value: "sentiment", label: "情感分析", description: "分析文本的情感倾向" },
   { value: "ner", label: "命名实体识别", description: "识别人名、地名、组织等" },
@@ -103,6 +108,7 @@ export default function TextLab() {
   const [requestSnapshot, setRequestSnapshot] = useState<RequestSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const available = trpc.text.available.useQuery();
   const annotateMutation = trpc.text.annotate.useMutation();
 
   // 添加文本输入框
@@ -158,7 +164,7 @@ export default function TextLab() {
         texts,
         model: "qwen-plus",
         params,
-        taskType: selectedTask as "sentiment" | "classification" | "extraction" | "custom",
+        taskType: (selectedTask === "ner" ? "extraction" : selectedTask) as "sentiment" | "classification" | "extraction" | "custom",
         promptTemplate,
       });
 
@@ -181,7 +187,9 @@ export default function TextLab() {
       <div>
         <h1 className="text-2xl font-bold">文本标注实验台</h1>
         <p className="text-muted-foreground">
-          使用 Qwen API 进行自动文本标注，实时查看代码示例和参数效果
+          {available.data ? "标注会将输入发送到已配置的模型服务，请使用非敏感样例。" :
+            "当前仅预览代码。在线标注需要服务端配置 BUILT_IN_FORGE_API_KEY。"}
+          <a href="/learn" className="underline ml-2">无需密钥，开始练习</a>
         </p>
       </div>
 
@@ -215,7 +223,7 @@ export default function TextLab() {
                   <span className="text-sm text-muted-foreground">{params.temperature}</span>
                 </div>
                 <Slider
-                  value={[params.temperature || 0.7]}
+                  value={[params.temperature ?? 0.7]}
                   onValueChange={([v]) => setParams({ ...params, temperature: v })}
                   min={0}
                   max={2}
@@ -245,7 +253,7 @@ export default function TextLab() {
                   <span className="text-sm text-muted-foreground">{params.top_p}</span>
                 </div>
                 <Slider
-                  value={[params.top_p || 0.9]}
+                  value={[params.top_p ?? 0.9]}
                   onValueChange={([v]) => setParams({ ...params, top_p: v })}
                   min={0}
                   max={1}
@@ -377,7 +385,7 @@ export default function TextLab() {
         </div>
 
         {/* 中间：输入和结果 */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           {/* 文本输入 */}
           <Card>
             <CardHeader className="pb-3">
@@ -410,7 +418,7 @@ export default function TextLab() {
                   )}
                 </div>
               ))}
-              <Button className="w-full" onClick={handleAnnotate} disabled={isLoading}>
+              <Button className="w-full" onClick={handleAnnotate} disabled={isLoading || !available.data}>
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
@@ -429,15 +437,15 @@ export default function TextLab() {
                 实时代码
               </CardTitle>
               <CardDescription>
-                运行标注后将显示对应的 API 调用代码
+                代码随参数变化。运行后使用上次请求的提示词，截图或分享前请检查文本。
               </CardDescription>
             </CardHeader>
             <CardContent>
               <CodeClassroom
                 params={params}
                 requestSnapshot={requestSnapshot || undefined}
-                systemPrompt="你是一个专业的文本标注助手。请严格按照JSON格式输出标注结果。"
-                userPrompt={`请分析以下文本的${selectedTask === 'sentiment' ? '情感倾向' : selectedTask === 'ner' ? '命名实体' : selectedTask === 'classification' ? '分类' : '关键信息'}...`}
+                systemPrompt={getPrompt(requestSnapshot, 0) ?? "你是一个专业的文本标注助手。请严格按照JSON格式输出标注结果。"}
+                userPrompt={getPrompt(requestSnapshot, 1) ?? `请分析以下文本的${selectedTask === 'sentiment' ? '情感倾向' : selectedTask === 'ner' ? '命名实体' : selectedTask === 'classification' ? '分类' : '关键信息'}：\n${textInputs.join('\n---\n')}`}
                 className="border-0 shadow-none"
               />
             </CardContent>

@@ -2,7 +2,19 @@
 
 How can a beginner tell whether a change in model output came from the prompt, a setting, or random variation? This Chinese-language classroom pairs annotation exercises with generated Python and JavaScript examples and a simulated LoRA training lesson.
 
-**Try one controlled comparison.** Keep the text and prompt fixed, change only temperature, and repeat each setting several times. Record which labels change. A stable label can still be wrong, so compare it with a human judgment too.
+### Start without credentials
+
+Use Node 22.12+ or Node 24 and pnpm 10. From the repository root run `pnpm install`, `pnpm build`, then `pnpm start`. Visit the port printed by the server, normally [localhost:3000](http://localhost:3000).
+
+| Route | What to try without an account |
+| --- | --- |
+| [/learn](http://localhost:3000/learn) | Answer three questions, review mistakes and retry. Progress stays in memory. |
+| [/text-lab](http://localhost:3000/text-lab) | Set temperature to zero and inspect the Python and JavaScript examples. Online annotation requires a configured server. |
+| [/lora](http://localhost:3000/lora) | Set eight epochs. Find the lowest validation loss and compare it with the last epoch. The local curve is a teaching formula. |
+
+Run `pnpm check` and `pnpm exec vitest run server/classroom.test.ts` to check types and the request contract. Tests mock network access. No model accuracy or training results are claimed.
+
+**Try one controlled comparison with a configured provider.** Keep the text and prompt fixed, change only temperature, and repeat each setting several times. Record which labels change. A stable label can still be wrong, so compare it with a human judgment too.
 
 The training curves are illustrative. The exercise above is a suggested lesson, with no measured outcomes claimed.
 
@@ -54,7 +66,9 @@ llm-learning-classroom/
 │   │   │   ├── CodeClassroom.tsx   # 代码教室
 │   │   │   └── ui/                 # shadcn/ui 组件
 │   │   ├── pages/          # 页面组件
-│   │   │   ├── Home.tsx           # 文本标注实验台
+│   │   │   ├── Home.tsx           # 课程首页
+│   │   │   ├── TextLab.tsx        # 文本标注实验台
+│   │   │   ├── Practice.tsx       # 访客练习
 │   │   │   ├── LoRALab.tsx        # LoRA 微调教学
 │   │   │   └── LearningCenter.tsx # 学习中心
 │   │   ├── lib/            # 工具函数
@@ -78,8 +92,8 @@ llm-learning-classroom/
 
 ### 环境要求
 
-- Node.js 18+
-- pnpm 8+
+- Node.js 22.12+ 或 24
+- pnpm 10
 - MySQL 兼容数据库（可选，用于持久化学习状态）
 
 ### 安装依赖
@@ -90,7 +104,9 @@ pnpm install
 
 ### 配置环境变量
 
-创建 `.env` 文件：
+访客练习、本地模拟及代码预览均可跳过本节。自适应练习另需配置登录服务、数据库和模型。不要将此教学服务直接暴露在公网，在线接口没有按人计费或限流保护。默认监听本机，修改 HOST 前请先配置访问控制。
+
+在线标注需服务商支持 qwen-plus 和所选采样参数。仅在本机 .env 中填写模型服务地址和凭据，地址不含 /v1/chat/completions。复制出的 Python 或 Node.js 示例使用独立环境变量 LLM_API_URL（完整接口地址）和 LLM_API_KEY。Python 示例需安装 requests。请仅使用非敏感文本。
 
 ```env
 # 数据库连接（可选）
@@ -172,7 +188,7 @@ pnpm start
   preferredType?: "code_fill" | "code_fix" | "multiple_choice" | "concept_explain"
 }
 
-// POST /api/trpc/engine.evaluateAnswer
+// POST /api/trpc/engine.submitAnswer
 {
   quizId: string,
   quizType: string,

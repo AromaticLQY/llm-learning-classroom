@@ -328,6 +328,7 @@ export default function LoRALab() {
 
   return (
     <div className="space-y-6">
+      <p className="rounded-lg border p-3 text-sm">教学模拟 · 不执行训练。曲线、耗时与样例仅作示意。已配置模型时，模拟会将任务描述和样例发送至模型服务。</p>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 左侧：任务配置和参数 */}
         <div className="lg:col-span-4 space-y-4">
@@ -608,3 +609,4 @@ export default function LoRALab() {
     </div>
   );
 }
+

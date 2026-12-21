@@ -76,7 +76,15 @@ interface EvaluationResult {
   masteryUpdates: Record<string, number>;
 }
 
+import Practice from "./Practice";
+
 export default function LearningCenter() {
+  const me = trpc.auth.me.useQuery(undefined, { retry: false });
+  if (!me.data) return <Practice />;
+  return <AdaptiveCenter />;
+}
+
+function AdaptiveCenter() {
   const [learningState, setLearningState] = useState<LearningState | null>(null);
   const [currentQuiz, setCurrentQuiz] = useState<Quiz | null>(null);
   const [userAnswer, setUserAnswer] = useState("");

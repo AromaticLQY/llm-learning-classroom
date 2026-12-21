@@ -38,7 +38,7 @@ function Header() {
 
   return (
     <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-      <div className="container flex items-center justify-between h-16">
+      <div className="container flex flex-col gap-2 py-2 items-center sm:flex-row sm:justify-between sm:h-16">
         <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <div className="bg-primary/10 p-2 rounded-lg">
             <Sparkles className="h-6 w-6 text-primary" />
@@ -47,7 +47,7 @@ function Header() {
             <h1 className="font-bold text-lg">Qwen 学习教室</h1>
           </div>
         </Link>
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center justify-center flex-wrap gap-1 [&_svg]:max-sm:hidden [&_button]:max-sm:px-1 [&_button]:max-sm:text-xs">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.href;
@@ -133,3 +133,4 @@ function App() {
 }
 
 export default App;
+
