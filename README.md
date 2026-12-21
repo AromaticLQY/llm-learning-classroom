@@ -1,10 +1,27 @@
 # LLM Classroom · Interactive lessons for beginners
 
-**[Open the bilingual sampling lab →](https://aromaticlqy.github.io/llm-learning-classroom/)** · No sign-in
+**[Open the bilingual sampling lab →](https://aromaticlqy.github.io/llm-learning-classroom/)** · [Take the prediction challenge](https://aromaticlqy.github.io/llm-learning-classroom/#challenge) · No sign-in
 
 [![Temperature and top-p experiment](preview.webp)](https://aromaticlqy.github.io/llm-learning-classroom/)
 
 How can a beginner tell whether a change in model output came from the prompt, a setting, or random variation? This Chinese-language classroom pairs annotation exercises with generated Python and JavaScript examples and a simulated LoRA training lesson.
+
+### Can a learner tell why a label disappeared?
+
+In one simulated student help desk, **Housing appears zero times in 20 draws**. The same thing happens in a second run. Only one run makes Housing impossible. [Try the six decisions](https://aromaticlqy.github.io/llm-learning-classroom/#challenge) before reading the explanation.
+
+The learning question is whether someone can apply the distinction between probability and frequency to a new context. This is a prototype lesson built with Codex. Its design can be inspected through the decisions it asks learners to make.
+
+| Design choice | What a reviewer can check |
+| --- | --- |
+| Record predictions before showing B | Answers and confidence lock together. The first three café examples reveal feedback immediately. |
+| Change the context and withhold feedback | The next three examples use help desk labels. Reasoning about temperature, sampling and filtering is tested in a different order. |
+| Compare two identical counts | In one run a cutoff excludes Housing. In the other its probability is still about 11%. The review displays both cases side by side. |
+| Prioritize confident errors | The most confident miss opens first, prioritizing the later case on a tie. A suggested experiment gives the learner a way to check their explanation. |
+
+**Inspect the evidence.** Download the session JSON after decision six. Each trial includes both languages, the selected choice, confidence, answer key, scores, parameters, probabilities and counts. The paired check passes only when both zero-count cases are correct. Check [case definitions and scoring](docs/challenge.js) against the [sampler](docs/lab.js). The tests exercise all 64 binary response patterns.
+
+**What remains unknown.** These are fixed, open-book examples and immediate transfer questions. A learner can revisit the sandbox or restart. A correct pair could occur by guessing. No learner outcomes have been measured. To test retention, a follow-up would need fresh examples, a delayed assessment and a comparison group. Answers stay in page memory until restart or reload. No individual responses are sent to a server.
 
 ### Sampling lab · No installation
 
@@ -43,6 +60,12 @@ The training curves are illustrative. The exercise above is a suggested lesson, 
 > 自动化标注 · 参数学习 · 代码实践
 
 一个面向初学者的大语言模型（LLM）学习平台，通过交互式实验帮助用户理解 LLM API 调用、参数调优和模型微调的核心概念。
+
+## 为什么同样是零次，解释却不同？
+
+[进入双语预测挑战](https://aromaticlqy.github.io/llm-learning-classroom/#challenge)。前三题以咖啡馆点单为例，先预测下一组数据，并记录把握程度，再查看计算结果。后三题换到学生服务台，全部答完再复盘。
+
+两组实验中，住宿标签都出现了零次。一组已经把住宿过滤掉，另一组仍有机会抽中。复盘页会并排显示这两次判断，并优先展开最有把握却答错的题。可以导出 JSON，逐项核对原始分数、抽样条件、预测和结果。题目固定，刷新即清空。该练习尚未经过真实学生验证。
 
 ## 功能特性
 

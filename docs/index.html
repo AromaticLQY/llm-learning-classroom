@@ -147,19 +147,230 @@
         font-size: 14px;
       }
     }
+    [hidden] {
+      display: none !important;
+    }
+    #modes {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 20px 0 0;
+      padding: 4px;
+      border-radius: 14px;
+      background: #e5e7f8;
+    }
+    #modes a {
+      padding: 9px 15px;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    #modes a[aria-current="page"] {
+      background: white;
+      color: #282665;
+      box-shadow: 0 1px 4px #34345d17;
+    }
+    #challenge {
+      margin-top: 20px;
+    }
+    #challenge h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      max-width: 34ch;
+      margin: 20px 0 12px;
+    }
+    #challenge h1:focus {
+      outline: none;
+    }
+    #challenge h3 {
+      font-size: 17px;
+      margin: 0 0 12px;
+    }
+    #challenge .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4436ac;
+      letter-spacing: 0.04em;
+    }
+    .steps {
+      display: flex;
+      gap: 5px;
+    }
+    .steps i {
+      display: block;
+      width: 23px;
+      height: 7px;
+      border-radius: 6px;
+      background: #e3e6f7;
+    }
+    .steps .current {
+      background: #6554cf;
+    }
+    .steps .filled {
+      background: #188478;
+    }
+    #challenge .panel {
+      margin-top: 20px;
+    }
+    #challenge .stat {
+      font-weight: 700;
+      font-size: 22px;
+      display: block;
+    }
+    #challenge .statbox {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    #challenge .statbox div {
+      padding: 16px;
+      border-radius: 12px;
+      background: #f1f2ff;
+    }
+    #challenge .soft {
+      color: #5e6487;
+      font-size: 14px;
+    }
+    #challenge .good {
+      color: #116658;
+      font-weight: 650;
+    }
+    #challenge .miss {
+      color: #8b4316;
+      font-weight: 650;
+    }
+    #challenge table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 18px;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    #challenge th,
+    #challenge td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid #e1e4f2;
+    }
+    #challenge th:first-child,
+    #challenge td:first-child {
+      text-align: left;
+    }
+    #challenge .choices {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+    #challenge fieldset {
+      border: 0;
+      padding: 0;
+      margin: 18px 0;
+      min-inline-size: 0;
+    }
+    #challenge legend {
+      padding: 0;
+      margin-bottom: 8px;
+      font-weight: 650;
+    }
+    #challenge label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #d5daed;
+      padding: 13px;
+      cursor: pointer;
+    }
+    #challenge label:has(:checked) {
+      background: #f1f0ff;
+      border-color: #5544bd;
+      box-shadow: 0 0 0 1px #5544bd;
+    }
+    #challenge input {
+      margin: 0;
+      width: 16px;
+      height: 16px;
+      flex: none;
+    }
+    #challenge .confidence {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    #challenge details {
+      border-top: 1px solid #e0e2ef;
+      padding: 15px 0;
+    }
+    #challenge summary {
+      font-weight: 600;
+    }
+    #challenge summary span {
+      display: inline-block;
+      margin-right: 18px;
+    }
+    #challenge .panel strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    #challenge .answer-note {
+      margin: 16px 0 8px;
+    }
+    #challenge .motif {
+      height: 9px;
+      border-radius: 6px;
+      background: #e1e5f6;
+      margin: 5px 0;
+    }
+    #challenge .motif span {
+      height: 100%;
+      display: block;
+      border-radius: inherit;
+      background: #6554cf;
+    }
+    @media (max-width: 600px) {
+      #challenge .choices {
+        grid-template-columns: 1fr;
+      }
+      #challenge .statbox {
+        gap: 6px;
+      }
+      #challenge .statbox div {
+        font-size: 13px;
+        padding: 10px;
+      }
+      #challenge th,
+      #challenge td {
+        font-size: 13px;
+        padding: 6px 2px;
+      }
+      #modes a {
+        font-size: 14px;
+        padding: 9px 10px;
+      }
+      #challenge label {
+        padding: 10px;
+      }
+    }
   </style>
   <header><b>◈　LLM Classroom</b><button id="lang">中文</button></header>
-  <div id="intro"></div>
-  <main>
-    <section id="controls"></section>
-    <section id="results"></section>
-  </main>
-  <section id="compare" style="margin:18px 0"></section>
-  <section id="quiz"></section>
+  <nav id="modes" aria-label="Activities"></nav>
+  <section id="challenge" hidden></section>
+  <div id="sandbox">
+    <div id="intro"></div>
+    <main>
+      <section id="controls"></section>
+      <section id="results"></section>
+    </main>
+    <section id="compare" style="margin: 18px 0"></section>
+    <section id="quiz"></section>
+  </div>
   <footer>
     <a href="https://github.com/AromaticLQY/llm-learning-classroom"
       >GitHub · Full classroom</a
     ><a href="https://github.com/AromaticLQY">Qianyi Leng</a>
   </footer>
-  <script src="lab.js?v=2"></script>
+  <script src="lab.js?v=3"></script>
+  <script src="challenge.js?v=1"></script>
 </html>
