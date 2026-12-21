@@ -1,3 +1,15 @@
+# LLM Classroom · Interactive lessons for beginners
+
+How can a beginner tell whether a change in model output came from the prompt, a setting, or random variation? This Chinese-language classroom pairs annotation exercises with generated Python and JavaScript examples and a simulated LoRA training lesson.
+
+**Try one controlled comparison.** Keep the text and prompt fixed, change only temperature, and repeat each setting several times. Record which labels change. A stable label can still be wrong, so compare it with a human judgment too.
+
+The training curves are illustrative. The exercise above is a suggested lesson, with no measured outcomes claimed.
+
+[MixYouth · Bilingual career guidance exercise](https://github.com/AromaticLQY/Vibe-learning) · [中文说明](#llm-学习教室) · [AI-assisted coding example](https://github.com/AromaticLQY/ai_vibe_coding_demo)
+
+---
+
 # LLM 学习教室
 
 > 自动化标注 · 参数学习 · 代码实践
