@@ -1,5 +1,9 @@
 # LLM Classroom · Interactive lessons for beginners
 
+**[Open the bilingual sampling lab →](https://aromaticlqy.github.io/llm-learning-classroom/)** · No sign-in
+
+[![Temperature and top-p experiment](preview.webp)](https://aromaticlqy.github.io/llm-learning-classroom/)
+
 How can a beginner tell whether a change in model output came from the prompt, a setting, or random variation? This Chinese-language classroom pairs annotation exercises with generated Python and JavaScript examples and a simulated LoRA training lesson.
 
 ### Sampling lab · No installation
@@ -250,4 +254,3 @@ MIT License
 - [Qwen](https://github.com/QwenLM/Qwen) - 阿里云通义千问大模型
 - [shadcn/ui](https://ui.shadcn.com/) - 精美的 React 组件库
 - [Tailwind CSS](https://tailwindcss.com/) - 实用优先的 CSS 框架
-

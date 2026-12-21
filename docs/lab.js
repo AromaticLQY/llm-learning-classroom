@@ -66,7 +66,7 @@ if (typeof document !== "undefined") {
   <div class="track"><div class="bar second" style="width:${pct(hits[i] / n)}"></div></div></article>`,
     )
     .join("")}
-  <div class="row"><small>${ps.filter((v) => v > 0).length} ${t("candidates kept", "个候选保留")} · seed ${seed}</small>
+  <div class="row"><small>${ps.filter((v) => v > 0).length} ${t(ps.filter(v => v > 0).length === 1 ? "candidate kept" : "candidates kept", "个候选保留")} · seed ${seed}</small>
   <button id="resample">${t("Resample", "再抽一次")}</button></div>`;
     $("#resample").onclick = () => {
       seed++;
